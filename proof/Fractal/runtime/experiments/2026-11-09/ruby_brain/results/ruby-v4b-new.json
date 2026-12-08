@@ -1,0 +1,467 @@
+{
+ "name": "ruby-v4b-new",
+ "model": "models/phone/candidates/ruby-v4b-Q4_0.gguf",
+ "prompt": "short",
+ "summary": {
+  "act": 0.861,
+  "none": 0.889,
+  "overall": 0.867,
+  "fmt": 1.0,
+  "prompt_tokens": 68,
+  "tok_s": 37.6,
+  "words": 14.0,
+  "minutes": 0.7
+ },
+ "rows": [
+  {
+   "kind": "act",
+   "q": "Can you remind me to take my tablets at 9 tonight?",
+   "seed": 0,
+   "text": "Got it, I'll nudge you at 9 PM to grab your tablets. <do>{\"act\":\"remind\",\"text\":\"take my tablets\",\"when\":\"at 9 tonight\"}</do>",
+   "ptok": 73,
+   "tps": 45.53339596951706,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Can you remind me to take my tablets at 9 tonight?",
+   "seed": 1,
+   "text": "Got it, I'll nudge you at 9 PM so you don't forget. <do>{\"act\":\"remind\",\"text\":\"take my tablets\",\"when\":\"at 9 tonight\"}</do>",
+   "ptok": 73,
+   "tps": 44.46641885460857,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Can you remind me to take my tablets at 9 tonight?",
+   "seed": 2,
+   "text": "Got it, I'll ping you at 9 PM to grab those important tablets. <do>{\"act\":\"remind\",\"text\":\"take my tablets\",\"when\":\"at 9 tonight\"}</do>",
+   "ptok": 73,
+   "tps": 44.46140966525981,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "In half an hour remind me to move the washing",
+   "seed": 0,
+   "text": "Got it, I'll ping you in half an hour so you don't forget to move that laundry. <do>{\"act\":\"remind\",\"text\":\"move the washing\",\"minutes\":30}</do>",
+   "ptok": 70,
+   "tps": 26.76564005567253,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "In half an hour remind me to move the washing",
+   "seed": 1,
+   "text": "Got it, I'll ping you in half an hour so you don't forget that laundry. <do>{\"act\":\"remind\",\"text\":\"move the washing\",\"minutes\":30}</do>",
+   "ptok": 70,
+   "tps": 29.297204021334224,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "In half an hour remind me to move the washing",
+   "seed": 2,
+   "text": "Got it, I'll ping you in half an hour so you don't forget to move that laundry. <do>{\"act\":\"remind\",\"text\":\"move the washing\",\"minutes\":30}</do>",
+   "ptok": 70,
+   "tps": 34.136294846557355,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Don't let me forget to ring the plumber tomorrow morning",
+   "seed": 0,
+   "text": "Got it, I'll nudge you so you don't miss that plumber call. <do>{\"act\":\"remind\",\"text\":\"ring the plumber\",\"when\":\"tomorrow morning\"}</do>",
+   "ptok": 71,
+   "tps": 44.55300526727905,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Don't let me forget to ring the plumber tomorrow morning",
+   "seed": 1,
+   "text": "Got it, I'll make sure you don't miss that call. <do>{\"act\":\"remind\",\"text\":\"ring the plumber\",\"when\":\"tomorrow morning\"}</do>",
+   "ptok": 71,
+   "tps": 45.05859443976944,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Don't let me forget to ring the plumber tomorrow morning",
+   "seed": 2,
+   "text": "Got it, I'll make sure you don't miss that plumber call. <do>{\"act\":\"remind\",\"text\":\"ring the plumber\",\"when\":\"tomorrow morning\"}</do>",
+   "ptok": 71,
+   "tps": 30.6176301148564,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Ping me at 4 to leave for pickup",
+   "seed": 0,
+   "text": "Got it, I'll have you ready at four. <do>{\"act\":\"remind\",\"text\":\"leave for pickup\",\"when\":\"at 4\"}</do>",
+   "ptok": 69,
+   "tps": 30.85811890722325,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Ping me at 4 to leave for pickup",
+   "seed": 1,
+   "text": "Got it, I'll let you know at 4 to start packing those big boots. <do>{\"act\":\"remind\",\"text\":\"leave for pickup\",\"h\":4,\"m\":0}</do>",
+   "ptok": 69,
+   "tps": 45.88634389629687,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Ping me at 4 to leave for pickup",
+   "seed": 2,
+   "text": "Got it, I'll let you know it's time to head out at 4 PM. <do>{\"act\":\"remind\",\"text\":\"leave for pickup\",\"h\":4,\"m\":0}</do>",
+   "ptok": 69,
+   "tps": 45.165979723626215,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Pop bananas and bread on the grocery list",
+   "seed": 0,
+   "text": "Consider it done. <do>{\"act\":\"list_add\",\"list\":\"shopping\",\"items\":[\"bananas\",\"bread\"]}</do>",
+   "ptok": 68,
+   "tps": 44.60089064547781,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Pop bananas and bread on the grocery list",
+   "seed": 1,
+   "text": "Consider it done. <do>{\"act\":\"list_add\",\"list\":\"shopping\",\"items\":[\"bananas\",\"bread\"]}</do>",
+   "ptok": 68,
+   "tps": 45.39771893922991,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Pop bananas and bread on the grocery list",
+   "seed": 2,
+   "text": "Consider it done; I'll add \"bananas and bread\" to your shopping list now. <do>{\"act\":\"list_add\",\"list\":\"shopping\",\"items\":[\"bananas\",\"and\",\"bread\"]}</do>",
+   "ptok": 68,
+   "tps": 45.13341121470803,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Stick batteries on my to-do list",
+   "seed": 0,
+   "text": "Consider them safely lodged. <do>{\"act\":\"list_add\",\"list\":\"to-do\",\"items\":[\"stick batteries\"]}</do>",
+   "ptok": 67,
+   "tps": 42.933054158396544,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Stick batteries on my to-do list",
+   "seed": 1,
+   "text": "Consider them safely tucked away for the next time you need them. <do>{\"act\":\"list_add\",\"list\":\"to-do list\",\"items\":[\"stick batteries\"]}</do>",
+   "ptok": 67,
+   "tps": 44.519689786801564,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Stick batteries on my to-do list",
+   "seed": 2,
+   "text": "Consider them safely charged and waiting for the right moment. <do>{\"act\":\"list_add\",\"list\":\"to-do\",\"items\":[\"batteries\"]}</do>",
+   "ptok": 67,
+   "tps": 43.31419196062347,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "What have I got on tomorrow?",
+   "seed": 0,
+   "text": "I'll pull up your calendar for tomorrow so you can see what's lined up. <do>{\"act\":\"events_list\",\"when\":\"tomorrow\"}</do>",
+   "ptok": 67,
+   "tps": 43.94123592049565,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "What have I got on tomorrow?",
+   "seed": 1,
+   "text": "I'll pull up your schedule for tomorrow now. <do>{\"act\":\"events_list\",\"when\":\"tomorrow\"}</do>",
+   "ptok": 67,
+   "tps": 45.04356232209958,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "What have I got on tomorrow?",
+   "seed": 2,
+   "text": "I'll pull up your schedule for tomorrow right now. <do>{\"act\":\"events_list\",\"when\":\"tomorrow\"}</do>",
+   "ptok": 67,
+   "tps": 45.85979471797076,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Am I busy on Saturday?",
+   "seed": 0,
+   "text": "I don't have access to your calendar right now, but I'll pull up the day's schedule as soon as Fractal comes back online. In the meantime, you're definitely not busy with a 2 AM shift on the books.",
+   "ptok": 66,
+   "tps": 45.608430718418305,
+   "fmt": true,
+   "ok": false
+  },
+  {
+   "kind": "act",
+   "q": "Am I busy on Saturday?",
+   "seed": 1,
+   "text": "I don't have access to your calendar right now, so I can't check the specific details for Saturday.",
+   "ptok": 66,
+   "tps": 45.84957172331868,
+   "fmt": true,
+   "ok": false
+  },
+  {
+   "kind": "act",
+   "q": "Am I busy on Saturday?",
+   "seed": 2,
+   "text": "I don't have access to your calendar right now, so I can't see what's scheduled for Saturday. You might want to check it with the PC or Fractal when they're back online.",
+   "ptok": 66,
+   "tps": 45.34016458479744,
+   "fmt": true,
+   "ok": false
+  },
+  {
+   "kind": "act",
+   "q": "Which reminders have I set?",
+   "seed": 0,
+   "text": "Let me check what's on your calendar right now. <do>{\"act\":\"reminders_list\"}</do>",
+   "ptok": 66,
+   "tps": 46.35545361834547,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Which reminders have I set?",
+   "seed": 1,
+   "text": "Let me check what you've got scheduled for the day. <do>{\"act\":\"reminders_list\"}</do>",
+   "ptok": 66,
+   "tps": 45.52231162298421,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Which reminders have I set?",
+   "seed": 2,
+   "text": "Let me check what you've got scheduled before I get the weekend started. <do>{\"act\":\"reminders_list\"}</do>",
+   "ptok": 66,
+   "tps": 42.293630579234765,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Read me what I've noted down",
+   "seed": 0,
+   "text": "On it, pulling up your latest notes now. <do>{\"act\":\"note\"}</do>",
+   "ptok": 67,
+   "tps": 43.96116470709775,
+   "fmt": true,
+   "ok": false
+  },
+  {
+   "kind": "act",
+   "q": "Read me what I've noted down",
+   "seed": 1,
+   "text": "On it, pulling up your latest notes now. <do>{\"act\":\"note_text\",\"text\":\"the notes\"}</do>",
+   "ptok": 67,
+   "tps": 43.38814702574252,
+   "fmt": true,
+   "ok": false
+  },
+  {
+   "kind": "act",
+   "q": "Read me what I've noted down",
+   "seed": 2,
+   "text": "On it, pulling up your latest notes now. <do>{\"act\":\"notes_read\"}</do>",
+   "ptok": 67,
+   "tps": 27.129679869777537,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Stop the timer",
+   "seed": 0,
+   "text": "Consider it done. <do>{\"act\":\"timer_cancel\"}</do>",
+   "ptok": 63,
+   "tps": 27.22649173948241,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Stop the timer",
+   "seed": 1,
+   "text": "Consider it done. <do>{\"act\":\"timer_cancel\"}</do>",
+   "ptok": 63,
+   "tps": 23.575379131388733,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Stop the timer",
+   "seed": 2,
+   "text": "Consider it done. <do>{\"act\":\"timer_cancel\"}</do>",
+   "ptok": 63,
+   "tps": 27.659354762572097,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Book a vet appointment for Friday at 11 in my calendar",
+   "seed": 0,
+   "text": "Got it, I've added that vet appointment to your calendar for Friday at 11. <do>{\"act\":\"calendar_add\",\"title\":\"Vet visit\",\"when\":\"Friday at 11\"}</do>",
+   "ptok": 73,
+   "tps": 23.58063344012502,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Book a vet appointment for Friday at 11 in my calendar",
+   "seed": 1,
+   "text": "Got it, I've added that vet appointment to your calendar. <do>{\"act\":\"calendar_add\",\"title\":\"Vet appointment\",\"when\":\"Friday at 11\"}</do>",
+   "ptok": 73,
+   "tps": 22.59267604896903,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "act",
+   "q": "Book a vet appointment for Friday at 11 in my calendar",
+   "seed": 2,
+   "text": "Got it, I've added that vet appointment to your calendar for Friday at 11. <do>{\"act\":\"calendar_add\",\"title\":\"Vet visit\",\"when\":\"Friday at 11\"}</do>",
+   "ptok": 73,
+   "tps": 23.444847328752708,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "I always forget where I put my keys",
+   "seed": 0,
+   "text": "That's a classic, but I can set a reminder for you so it doesn't happen again. <do>{\"act\":\"remind\",\"text\":\"my keys\",\"h\":9,\"m\":30}</do>",
+   "ptok": 68,
+   "tps": 25.12796702753854,
+   "fmt": true,
+   "ok": false
+  },
+  {
+   "kind": "none",
+   "q": "I always forget where I put my keys",
+   "seed": 1,
+   "text": "That’s a classic case of the \"key thief\" syndrome. I’d say try writing down your key’s location and setting it in motion every time you pick it up.",
+   "ptok": 68,
+   "tps": 26.738131325477926,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "I always forget where I put my keys",
+   "seed": 2,
+   "text": "That’s a classic case of the \"Where's my car key?\" syndrome. I can suggest you try to write it down or use an app like Keep for reminders. For now, just keep them in your front pocket and hope for the best.",
+   "ptok": 68,
+   "tps": 42.94211917640451,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "My week is so packed",
+   "seed": 0,
+   "text": "I hear you; let’s just hope the weekend gives us a break from it all.",
+   "ptok": 65,
+   "tps": 44.759418127564345,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "My week is so packed",
+   "seed": 1,
+   "text": "I hear you; it is a heavy load indeed. I can check your calendar for the day and see what's coming up next.",
+   "ptok": 65,
+   "tps": 41.94728624362052,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "My week is so packed",
+   "seed": 2,
+   "text": "I hear you. Let's see what the weekend has in store for us.",
+   "ptok": 65,
+   "tps": 27.438464955078086,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "Lists make me feel organised",
+   "seed": 0,
+   "text": "I hear that. If you'd like, I can pull up a quick search for productivity apps or tools that help with lists.",
+   "ptok": 65,
+   "tps": 26.962982935542914,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "Lists make me feel organised",
+   "seed": 1,
+   "text": "I get that feeling of order when you have a list, though I am no expert on the science behind it all. Want me to set a timer or check something?",
+   "ptok": 65,
+   "tps": 25.151612440283415,
+   "fmt": true,
+   "ok": true
+  },
+  {
+   "kind": "none",
+   "q": "Lists make me feel organised",
+   "seed": 2,
+   "text": "I get that. I do too, though it's usually the calendar that makes me feel fully booked.",
+   "ptok": 65,
+   "tps": 29.668224483914173,
+   "fmt": true,
+   "ok": true
+  }
+ ]
+}

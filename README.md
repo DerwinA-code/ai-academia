@@ -36,7 +36,7 @@
   | Compiler-error loop: Rust 85.3% → 90.4% on 156 problems | `Fractal/runtime/experiments/2026-11-08/rust_results/r0.jsonl`, `r1.jsonl` | count of `"verdict": "pass"`: 133, then 141 |
   | Speculative decoding: 50.7 → 75.4 tokens/s | `Fractal/runtime/experiments/2026-11-07/mtp/results.json` | rows `q4-36K ngram (now)` and `q4-36K mtp1` |
   | 4-bit KV cache: 1.8× the context at the same speed | `Fractal/runtime/experiments/2026-11-07/kv4/results.json` | context 20480 and 36864, `write_tok_s` 50.8 for both |
-  | Phone model: 31% → 93.7% on its exam | `Fractal/runtime/experiments/2026-11-09/ruby_brain/results/` | `summary.overall` in `base-app08.json` (0.308) and `ruby-v4b-short.json` (0.937) |
+  | Phone model: 31% → 93.7% on its exam (53 questions, asked 3 times each) | `Fractal/runtime/experiments/2026-11-09/ruby_brain/results/`; the exam is `spec.py` and the marker is `evalphone.py`, one folder up. [What was tested, in plain words](proof/Fractal/runtime/experiments/2026-11-09/ruby_brain/README.md) | `summary.overall` in `base-app08.json` (0.308) and `ruby-v4b-short.json` (0.937). 31% is the stock model with the app's old prompt, which could not ask for actions; the same stock model with a long prompt scores 0.478 (`base-long.json`) |
   | Next-Concept Modeling reproduction: ROUGE-L 27.93 on XSum | `NCM lab/eval/xsum/scores.txt` | the R-L column |
   | Harness fault, not a weak model: 3 to 7 of every 10 tasks ended on a server error; after the fix, 0 or 1 | `Fractal/exam-kit/results/loop/` (first runs) and `loop2/` (after the fix) | in each `.jsonl`, count the lines whose `"error"` is not empty: 3, 7, 5, 6, 6, 7 in `loop/`; 0 or 1 in every 10-task file in `loop2/` |
 

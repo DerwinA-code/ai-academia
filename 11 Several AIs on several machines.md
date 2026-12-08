@@ -227,6 +227,43 @@ program must write **the same bytes** as the old one.
 **The idea behind it:** [Rewriting with parity tests](https://derwina-code.github.io/ai-academia/Study%20hub.html#parity)
 
 
+## 11. Models passing their memory instead of text: Swarm Telepathy (read 26 Nov 2026; not tried here)
+
+**The claim.** Today our AIs talk in text: one writes, the other reads it all again (its "prefill"). SwaT (MIT and
+IBM, arXiv 2610.15095) skips that. The sender reads the text once; a small learned translator (about 300M
+parameters) turns the sender's working memory of it (its KV-cache) into the receiver's form, and the receiver answers
+as if it had read the text itself. It works across model families with different tokenizers, and both models stay
+frozen: only the translator is trained, on under 50M tokens of English, in under a GPU-day.
+
+**What it found.**
+- **Against reading the text itself:** the receiver keeps over 90% of its own score (over 100% when the sender is the
+  bigger model), on 17 tests across 10 pairs of 6 families, 3B to 32B. So it is a little worse than plain text, not
+  better.
+- **Against a written summary of the same size:** combined with a cache-shrinking method (Attention Matching), 40%
+  more accurate on average and 4× faster, on 7 long-document tests. This is where the "beats text" headline comes
+  from.
+- **Skills that came along untrained:** a vision model's cache gave a text-only model enough to answer about
+  pictures, and Qwen3's cache helped Llama 3 on Chinese tests.
+
+**Where it fits us.**
+- **The use:** Fractal handing a long context (a big file, a long chat) to Odysseus or a routed specialist without
+  that model reading it all again; or a picture model passing what it saw to Fractal.
+- **Why not now:**
+  - **No support:** llama.cpp can't hand one model's cache to another; SwaT is PyTorch.
+  - **Two models at once:** both must be loaded together, which the 16 GB card can't do with Fractal.
+  - **A translator per pair:** each sender and receiver pair needs its own, trained with Python tools.
+  - **Untested pairs:** none of its tested pairs is ours.
+- **When to look again:** when Volta exists, or llama.cpp gains cache transfer.
+
+**How we know.**
+- The method and every number: the SwaT README and paper (References, "Models passing memory instead of text"); not measured here.
+
+**Proof.**
+- Nothing built or measured; this is reading only.
+
+**The idea behind it:** [The KV cache](https://derwina-code.github.io/ai-academia/Study%20hub.html#kv)
+
+
 ## Open questions (also in 10)
 
 - Speed and failure behaviour between two real machines, at home and over Tailscale.

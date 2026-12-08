@@ -302,3 +302,61 @@ the paired rule. On Ruby's tier, the "knowledge expert" is the card.
 
 **The idea behind it:** [Append-only logs and an auditor](https://derwina-code.github.io/ai-academia/Study%20hub.html#audit), [Prompt injection and command guards](https://derwina-code.github.io/ai-academia/Study%20hub.html#guards), [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)
 
+
+
+## 10. Thinking only when the task is hard: what decides it (read 27 Nov 2026; queued on Fractal)
+
+**The test queued** (Fractal academia 3.106): the hard exam with thinking off, on, and "auto", where Fractal first
+answers HARD or EASY with thinking off. The judge's probability of HARD is kept, so any threshold, the perfect
+per-task choice (the oracle) and a random choice at the same rate can be worked out afterwards from the off and on
+runs, with no more model time.
+
+**What the night's reading says** (References, "Night research pass, 27 Nov"):
+- **A model asked "would reasoning help?" says yes too often** (NeurIPS 2025). On Qwen3-32B, confidence-based gating
+  stayed within 1 point of always-on only by thinking on 74% of questions, while the oracle thought on 32% and
+  scored 4 points *above* always-on. On Qwen3-8B no confidence method reliably beat a random gate.
+- **Signals that hold up are checked by running something:** two quick drafts that agree when executed (DART, up to
+  +22.5 on code by its abstract), or "answer without thinking, think if the visible tests fail". Our exam's tests are
+  hidden, so the second needs visible tests of its own.
+- **Thinking is not free everywhere.** On Qwen3-32B it doubles code scores (65.7 against 31.3) but lowers tool use
+  (85.5 against 86.5), length control and long context, and raises calls to the wrong tool. So report by kind of task.
+- **A thinking budget** (stop at a length, then "give the answer now") is a middle setting Qwen3 handles.
+- **Small exams:** with 26 tasks, differences under about 2 tasks are noise.
+
+**How we know.**
+- The night research report (arXiv 2505.11423, 2510.21007, 2606.23181, 2505.09388, 2510.22977, 2503.01747). Not measured here yet.
+
+**Proof.**
+- Code: `Fractal\exam-kit\src\general.rs` (`judge_call`, `p_hard`); queue `Fractal\runtime\leads\run_leads.sh`
+- Notes: `Fractal\research_notes\Night research for Lattice leads\adaptive_thinking.md`
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)
+
+
+## 11. Gemini 4 Neon: a frontier model as a reference point (read 27 Nov 2026; not usable here)
+
+**What it is** (Google DeepMind's model card, published 18 Nov 2026; the user's link was Two Minute Papers' video of
+27 Nov, "DeepMind's New AI Is Way Too Good To Be Free"): a cloud model "built for complex coding, analytical
+reasoning, and production-grade enterprise workflows", between Gemini 4 Carbon (long jobs) and Hydrogen (fast,
+everyday). Gemini app, API and AI Studio; paid tiers for full use; a 1M-token window. No open weights, so it can't run
+on this PC or on Volta.
+
+**Its card's numbers** (Google's, against Claude Opus 5.5 and GPT-6.2 Sol): ahead on reasoning and science
+(HLE-Diamond 71.3% against 67.9% and 64.0%; Terminal-Bench-Science 70.5% against 63.3% and 68.0%; long-context
+GraphWalks 95.2% against 66.8% and 80.1%); not top on Terminal-bench 4.1 (65.2% against 65.8%) or FrontierCode 2.0
+(46.2% against 47.3%). Safety: biological and cyber uplift "cannot be ruled out" at its thresholds; jailbreaks and
+indirect prompt injection named as ongoing work; knowledge to March 2026. The video's viewers mention it reproducing a
+physics paper in minutes and leaning towards agreeing (a "yes man"); the card doesn't mention sycophancy.
+
+**For Lattice:** nothing to adopt (cloud only, and private data stays on the PC). It marks where the frontier is for
+the lead "hard questions handed to a bigger model" (10): a local 27B won't reach it; Volta's 125B is the nearest we
+can host.
+
+**How we know.**
+- Google's model card (deepmind.google/models/model-cards/gemini-4-neon); the video's page (title, description, the
+  safety report link); the safety report PDF was fetched but its text couldn't be extracted here.
+
+**Proof.**
+- Nothing built or measured; reading only.
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)

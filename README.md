@@ -18,6 +18,15 @@
 - **Where to start.** [13 Techniques, explained](13%20Techniques%2C%20explained.md) for the methods,
   [02 Measuring AI systems](02%20Measuring%20AI%20systems.md) for how results are judged, and
   [10 Leads and open questions](10%20Leads%20and%20open%20questions.md) for what is not yet measured.
+- **New since the first snapshot (updated 9 Dec 2026).**
+  [14 Techniques compared, with the maths](14%20Techniques%20compared%2C%20with%20the%20maths.md) sets all 270
+  techniques in these records against outside methods, with worked calculations on our own numbers. An independent
+  check recomputed all 584 worked blocks and found 11 errors, which were fixed before publishing; the corrections are
+  listed near the top of that file. [02, section 12](02%20Measuring%20AI%20systems.md) records a test-harness fault
+  that looked like a weak model, with its result files in the table below.
+  [Lattice bridge](Lattice%20bridge%20-%20a%20private%20door%20to%20local%20AIs%2C%20with%20a%20post-quantum%20lock.md)
+  is a project write-up: a Rust MCP server that lets an outside AI tool ask the local models without being able to
+  touch the PC, with an optional post-quantum TLS mode (30 of 30 tests; about 0.8 ms added per connection).
 - **What you can check here.** The `proof/` folder holds the result files behind the headline numbers, at the same
   paths the records cite:
 
@@ -29,6 +38,7 @@
   | 4-bit KV cache: 1.8× the context at the same speed | `Fractal/runtime/experiments/2026-11-07/kv4/results.json` | context 20480 and 36864, `write_tok_s` 50.8 for both |
   | Phone model: 31% → 93.7% on its exam | `Fractal/runtime/experiments/2026-11-09/ruby_brain/results/` | `summary.overall` in `base-app08.json` (0.308) and `ruby-v4b-short.json` (0.937) |
   | Next-Concept Modeling reproduction: ROUGE-L 27.93 on XSum | `NCM lab/eval/xsum/scores.txt` | the R-L column |
+  | Harness fault, not a weak model: 3 to 7 of every 10 tasks ended on a server error; after the fix, 0 or 1 | `Fractal/exam-kit/results/loop/` (first runs) and `loop2/` (after the fix) | in each `.jsonl`, count the lines whose `"error"` is not empty: 3, 7, 5, 6, 6, 7 in `loop/`; 0 or 1 in every 10-task file in `loop2/` |
 
 - **What is not here.** The records cite many more files by their path on my machine (`Fractal\...`, `Ruby\...`,
   `Volta\...`, `D:\...`). Those are not published in this repository: the model weights, the code, the full
@@ -80,7 +90,8 @@ numbers are written by hand in `view/template.html`, so change them there when a
 ## Proof of work and the techniques (24 Nov 2026)
 
 - **[00 How every record is written](00%20How%20every%20record%20is%20written.md)**: the standard. Every section of every academia ends with **How we did it**, **Proof** (paths checked on disk, a check that needs no model, what was not kept) and **The idea behind it**.
-- **[13 Techniques, explained](13%20Techniques%2C%20explained.md)**: the academia of the 21 techniques the projects use: how each works, its maths, where it came from, and every section that used it.
+- **[13 Techniques, explained](13%20Techniques%2C%20explained.md)**: the academia of the 23 techniques the projects use: how each works, its maths, where it came from, and every section that used it.
+- **[14 Techniques compared, with the maths](14%20Techniques%20compared%2C%20with%20the%20maths.md)** (29 Nov 2026): the proof of work done the way a maths book does it. All 270 techniques the records use, each family with its formulas built from first principles, worked calculations on our own numbers, the outside rivals and their maths, and ranked leads to borrow. Every worked block was recomputed by an independent check.
 - **Study hub.html**: the same techniques taught interactively: stepped animated lessons, quizzes, and labs where you change the numbers until the method breaks. Opens offline; rebuilt by `viewhubuild.cmd`.
 
 ## How to read it
@@ -99,7 +110,8 @@ numbers are written by hand in `view/template.html`, so change them there when a
 | [10 Leads and open questions](10%20Leads%20and%20open%20questions.md) | Ideas not yet measured, with how to test each |
 | [11 Several AIs on several machines](11%20Several%20AIs%20on%20several%20machines.md) | Handing work to another machine: one door and one direction, pairing, a fixed job list instead of a remote shell, the other machine being off, one audit log, testing the line before the hardware exists |
 | [12 Experts, routers and hardware tiers](12%20Experts%2C%20routers%20and%20hardware%20tiers.md) | A team of expert models and a router instead of one all-rounder, on each tier (phone, PC, Volta); why: a small brain trades skills (Ruby rounds 6 and 7); what each tier tests first |
-| [13 Techniques, explained](13%20Techniques%2C%20explained.md) | The 21 techniques behind the records, from first principles: paired tests, intervals, repeats, hidden tests, speculative decoding, quantisation, the KV cache, the tool loop, compiler repair, prompt lessons, graph memory, Sleep, distillation, LoRA, MoE, command guards, fixed context, voice latency, process handles, audit logs, parity rewrites |
+| [13 Techniques, explained](13%20Techniques%2C%20explained.md) | The 23 techniques behind the records, from first principles: paired tests, intervals, repeats, hidden tests, speculative decoding, quantisation, the KV cache, the tool loop, compiler repair, prompt lessons, graph memory, Sleep, distillation, LoRA, MoE, command guards, fixed context, voice latency, process handles, audit logs, parity rewrites, looped transformers, a harness optimiser's memory of what was tried |
+| [14 Techniques compared, with the maths](14%20Techniques%20compared%2C%20with%20the%20maths.md) | Every technique in every record (270, in 21 families), taught from scratch with worked maths on our own numbers, compared with outside methods, and the best features to borrow ranked by value for cost; the corrections found while checking (29 Nov 2026) |
 | [References](References.md) | Every source, marked by how closely it was read |
 
 **Papers** (whole write-ups of one system, by the project that built it):

@@ -163,6 +163,12 @@ safe. They are worth copying into any self-editing loop:
 These name three separate jobs for an editor model: propose, compose, select. A test of "can a small model edit its
 own harness" should score each, and needs a plain second try as its control.
 
+**Read again 1 Dec 2026** (a third reel; Fractal academia 3.21). Method unchanged, paper still version 1. The
+ablation's clearest point for a small local model: the lesson library, filed by kind of task and read on demand, was
+the safest part (one step about 74 without it, 77.5 with it), while editing without probe runs was worse than not
+editing (code 73.4 → 63.2). Our 14 Nov test read a 27B's rules as one always-on list and lost 6 of 122; the
+on-demand form is still untested here.
+
 **A browser built for agents, in Rust** (Read, 14 Nov 2026). Obscura (Apache-2.0) is a headless browser written in Rust: V8 for JavaScript, Chrome's control protocol, screenshots, PDFs, an MCP server, a native Windows build, and private addresses refused by default. Its own figures: 30 MB and 85 ms a page, against 200 MB and 500 ms for headless Chrome. A separate "stealth" build is made to slip past bot protection; the default build is the one an honest agent should use. Measured 14 Nov on 12 public pages: it read the real text of two pages that a plain HTTP read got nothing from (a 404 and a 403 sent to non-browsers), but took 1.2 to 8 s and 31 to 271 MB a page, far from its advertised 30 MB and 85 ms except on the simplest page. Best used as a fallback when the plain read comes back empty.
 
 **A browser built for agents** (Read, 14 Nov 2026). Lightpanda, a headless browser written from scratch in Zig (AGPL-3.0, beta), runs JavaScript with V8, speaks Chrome's control protocols and has its own MCP server. Its own benchmark: 100 pages in 5 s and 123 MB, against 46 s and 2 GB for headless Chrome. For a local agent whose model already holds most of the machine, a browser at a sixteenth of Chrome's memory is the useful part. Reels sell it as "bypassing anti-bot systems"; its README doesn't claim that, and an honest agent shouldn't want it. Not measured here.
@@ -585,3 +591,73 @@ and chats. What carried over beyond this project:
 - Not kept: the first phone chat's transcript as a file.
 
 **The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe), [The agent tool loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop), [Rewriting with parity tests](https://derwina-code.github.io/ai-academia/Study%20hub.html#parity)
+
+
+## 15. ECC (Everything Claude Code): a packaged team of agents for a coding assistant (read 27 Nov 2026; not installed)
+
+**What it is** (the project's own claims; github.com/affaan-m/ECC, MIT, about 311,000 stars on 27 Nov; the user's
+link was an Instagram reel, "71 agents. 314 skills ... the plan → build → secure → test flow"): a plugin for Claude
+Code with 72 agents, 328 skills, about 95 commands, hooks, rules for several languages, a security scanner
+(AgentShield) and a "continuous learning" memory. Its loop: plan, test, implement, review, verify, remember, improve.
+Installed as a Claude Code plugin or by its own installer; needs Node.js; the core is free, a hosted add-on is paid.
+
+**Cautions** (from its own page): its hooks run Node scripts on every tool event and load automatically; one review
+command sends the diff to another company's model; it warns that re-uploads of it elsewhere may carry malware. No
+measured gains are published beyond its scanner's own test counts.
+
+**For Lattice** (the user, 27 Nov: "This seems good for you and maybe good for lattice with more agents and hardware
+eventually"):
+- **For me (Claude Code here):** it would add a second large plugin beside the one in use; installing it is the user's
+  decision, and its hooks would run on every command.
+- **For Fractal and Volta:** the ideas that fit are its separate reviewer and verifier agents and its
+  plan → test → implement → review → verify order. Fractal is one model on one card today; a team of agents needs
+  several models running at once, which is Volta's job. Saved up for Volta (Volta academia Part 7).
+- Already here in our own form: a never-run floor (its GateGuard), a scanner for what AIs save (its AgentShield, in
+  part), Sleep (its continuous learning).
+
+**How we know.**
+- The project's GitHub page and README (read 27 Nov 2026); the reel's caption.
+
+**Proof.**
+- Nothing installed or measured; reading only.
+
+**The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop), [Prompt injection and command guards](https://derwina-code.github.io/ai-academia/Study%20hub.html#guards)
+
+## 16. HarnessMM: skipping the model when the next tool call is already decided (read 8 Dec 2026; not built)
+
+**What it is** (arXiv 2610.32813, "HarnessMM: Recursive Self-Improvement for Harness Token Efficiency"; Yuhua Jiang and
+others, Tsinghua University with Microsoft Research Asia; code github.com/microsoft/HarnessMinusMinus, Python,
+Apache-2.0; the user's link was an X post by HowToPrompt__, 7 Dec 2026). An agent harness usually wakes the model after
+every tool result. HarnessMM has the model write down, while it plans, the actions it has already settled: an
+**Executable Decision Graph**, where each step holds the exact tool call with all its arguments, the step it waits
+for, and a guard (a public check on the current state). After each tool result a small controller checks the next
+step: its predecessor is done, its guard holds, and its arguments are complete. If exactly one step qualifies, the
+controller runs it without asking the model. Anything unclear (no step, several with no clear pick, a guard that
+fails or can't be checked) hands control back to the model. Each skip is logged with a certificate tied to the graph.
+The "recursive self-improvement" part tunes the harness, not the model: instruction text, rule slots, context
+settings and the controller's rules, picked on a validation set.
+
+**Its numbers** (the authors' own, on 98 HumanEval tasks, each harness against its own original): DeepSeek's harness
+96.28k to 11.62k tokens a task (-87.9%) with success 70 to 84 of 98; Codex 66.72k to 47.02k (-29.5%) at the same 90.82%.
+The post's "87% cheaper with better accuracy" is the best case of the two. Savings in tokens are not shown as savings
+in time or energy. Some results come from a single run.
+
+**For Lattice.**
+- Fractal runs locally, so tokens cost time and graphics-card use, not money. Every skipped model wake-up in a
+  multi-step job (build, test, read the error, fix) saves seconds of the card, which also means less time with games
+  blocked.
+- The idea fits Fractal's Rust Studio, not the Python code: a guarded "next step already decided" path in Studio's tool
+  loop, with the model taking back control on anything unexpected. The safety parts (guards, falling back to the model,
+  a logged certificate for every skip) match Lattice's rules on audit logs.
+- To adopt it the Lattice way: measure first. Run the same tool-heavy exam (the general hard set's tool tasks, or the
+  Rust practice desk) with and without the skip path, and count model calls, wall-clock time and score. Keep it only
+  if time drops and the score doesn't.
+
+**How we know.**
+- The arXiv report (HTML v1, read 8 Dec 2026 through a reader; parts were summaries, and its limitations section was
+  not read word for word); the two GitHub pages' descriptions and licences; the X post's text.
+
+**Proof.**
+- Nothing installed or measured; reading only.
+
+**The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)

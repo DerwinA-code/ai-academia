@@ -300,3 +300,33 @@ than the exam.
 - Not kept: the overnight logs of the two waiting exams.
 
 **The idea behind it:** [Processes, handles and clean shutdown](https://derwina-code.github.io/ai-academia/Study%20hub.html#handles), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden)
+
+
+## 12. A harness fault that looks like a weak model: one cut-off tool call ends the run (Found, 26 Nov 2026)
+
+- **What happened.** In the first scored-loop runs, 3 to 7 of every 10 tasks stopped early, for both models compared
+  (Fractal and AREX-2). The scores looked like a verdict on the models (Fractal 0.456 in one round, 0.436 in five);
+  they were a verdict on the harness. None of the paired differences was significant, and none of them meant anything.
+- **The cause.** The model ran out of reply room part way through a long `write_file`. The harness saved the half-written
+  call into the chat. llama.cpp with `--jinja` re-reads every earlier tool call to build each prompt, so from then on it
+  refused every request in that chat at once ("Failed to parse tool call arguments as JSON"), and the task ended there.
+  The same fault broke Studio's own chats the same day.
+- **The rule.** Before reading a score, count how each task *ended*. A run where tasks end on a harness error is not a
+  result: fix and run again. Save a broken call as `{}` and tell the model it was cut off; give replies room
+  (12,288 tokens) and trim old work before the context is full, not after.
+- **The check.** After the fix, one task that had scored 0 or 0.103 in all six first runs went 0.000, 0.788, 0.793 in three
+  rounds; seven cut-off calls were caught and answered on the way.
+- Records: Fractal academia 3.101 (Studio), 3.102 (the loop and the fix).
+
+**How we did it.**
+1. Read each task's log line by line instead of the summary score: the stops came within a second of the server error.
+2. Found the broken call in the saved transcript (9,842 characters, cut off), and reproduced the refusal three times.
+3. Fixed the harness (`{}` for broken calls, a note to the model, more room, early trimming, retries, scoring what a
+   stopped run left) and re-checked on the worst task before queuing every run again.
+
+**Proof.**
+- Code: `Fractal\exam-kit\src\scored.rs` (header "27 Nov fix"); unit test `compact_cuts_old_work_and_keeps_tool_calls_valid_json`
+- First runs and their logs: `Fractal\exam-kit\results\loop\`, `Fractal\runtime\logs\loop.log`
+- Runs again with the fix: `Fractal\exam-kit\results\loop2\`, log `Fractal\runtime\logs\loop2.log`
+
+**The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)

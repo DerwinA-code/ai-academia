@@ -420,17 +420,17 @@ code { font: .9em "Cascadia Mono", Consolas, monospace; background: rgba(255,255
 <section class="slide" id="review" data-name="Review it">
   <div class="kicker rv">For reviewers</div>
   <h2 class="rv" style="--i:1">Don't take our word for it: <em>check the proof</em></h2>
-  <p class="lede rv" style="--i:2">Every number on these slides has a source you can open, and every section of every file ends with how it was done and the files that prove it. Paths were checked on disk when this page was built.</p>
+  <p class="lede rv" style="--i:2">Every number on these slides has a source you can open, and every section of every file ends with how it was done and the files that prove it.<span class="local-only"> Paths were checked on disk when this page was built.</span><span class="share-only"> This copy is for sharing: the result files and commands stay on the author's PC, so the sources are named but not linked.</span></p>
   <div class="review rv" style="--i:3">
     <div class="card"><div class="ft">How to review a finding</div>
-      <ol><li>On any slide, press <b>How we know this</b>: each number, its record and section, its result files, and a command to re-check it.</li>
+      <ol><li>On any slide, press <b>How we know this</b>: each number, its record and section<span class="local-only">, its result files, and a command to re-check it</span>.</li>
       <li>Open the file's section in the library: it ends with <b>How we did it</b>, <b>Proof</b> or <b>How we know</b>, and <b>The idea behind it</b>.</li>
-      <li>Run the "check it yourself" command. Most re-grade saved answers in seconds, with no model and no GPU.</li>
+      <li class="local-only">Run the "check it yourself" command. Most re-grade saved answers in seconds, with no model and no GPU.</li>
       <li>Look for <b>Not kept</b>: what was never saved is said, not hidden.</li></ol></div>
-    <div class="card"><div class="ft">What was checked when this page was built</div>
+    <div class="card"><div class="ft"><span class="local-only">What was checked when this page was built</span><span class="share-only">The standards behind it</span></div>
       <div class="tiles" id="proofTiles" style="margin-top:10px"></div>
-      <p class="note" style="margin-top:10px">A green dot beside a path in the notes means the file was there; a red ring means it wasn't. Short paths inside a project are only marked when found.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="openStd">The standard (00)</button><button class="btn" id="openTech">The techniques (13)</button><a class="btn" href="Study%20hub.html" target="_blank" rel="noopener">Study hub: learn and break them</a></div></div>
+      <p class="note local-only" style="margin-top:10px">A green dot beside a path in the notes means the file was there; a red ring means it wasn't. Short paths inside a project are only marked when found.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="openStd">The standard (00)</button><button class="btn" id="openTech">The techniques (13)</button><a class="btn local-only" href="Study%20hub.html" target="_blank" rel="noopener">Study hub: learn and break them</a></div></div>
     <div class="card"><div class="ft">Every slide's sources</div><div class="cov" id="coverage"></div></div>
     <div class="card"><div class="ft">Caveats and disagreements we found</div><p class="note" style="margin-top:6px">Where a slide and its source don't match, or a number has no file behind it. Listed, not smoothed over.</p><div class="cov" id="caveats"></div></div>
   </div>
@@ -490,7 +490,8 @@ const TOPICS = [
   { n: '10', f: '10 Leads and open questions.md', t: 'Leads and open questions', ic: 'flask', s: 'lead', k: DATA.leads.length + ' leads', kd: 'waiting for a measurement', b: 'Ideas not yet measured, with how to test each one.' },
   { n: '11', f: '11 Several AIs on several machines.md', t: 'Several AIs, several machines', ic: 'link', s: 'measured', k: '2.0 s', kd: 'to notice the other machine is off', b: 'Handing work to another machine: one door, pairing, a fixed job list, one audit log.' },
   { n: '12', f: '12 Experts, routers and hardware tiers.md', t: 'Experts, routers and tiers', ic: 'graph', s: 'lead', k: '3 tiers', kd: 'phone, PC and Volta, each a team of experts', b: 'Specialists beside a router, mixture-of-experts, and tuning each tier to its hardware.' },
-  { n: '13', f: '13 Techniques, explained.md', t: 'Techniques, explained', ic: 'ruler', s: 'measured', k: '21 techniques', kd: 'each with its theory and where we used it', b: 'The idea behind every method in the records, linked to the Study hub lessons.' },
+  { n: '13', f: '13 Techniques, explained.md', t: 'Techniques, explained', ic: 'ruler', s: 'measured', k: '23 techniques', kd: 'each with its theory and where we used it', b: 'The idea behind every method in the records, linked to the Study hub lessons.' },
+  { n: '14', f: '14 Techniques compared, with the maths.md', t: 'Techniques compared, with the maths', ic: 'ruler', s: 'measured', k: '270 techniques', kd: 'in 21 families, each with worked maths, outside rivals and leads', b: 'Every technique taught from scratch, compared with outside methods, and the best features to borrow.' },
 ];
 const SPEC = { rows: [
     { l: 'n-gram drafting only', sm: '36K context', v: { Reasoning: 50.7, Prose: 50.6, 'Code rewrite': 184 }, n: 'VRAM 14.6 GB. Free, and it only helps when text repeats.' },
@@ -634,7 +635,9 @@ const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Ma
 const pathTitle = p => p.found ? 'Found on disk when this page was built' + (p.dir ? ' (a folder)' : ', ' + kb(p.size)) + ', changed ' + p.changed : 'Not found on disk when this page was built';
 const codeTag = c => { const p = PROOF[unesc(c)]; return p ? '<code class="pf ' + (p.found ? 'ok' : 'miss') + '" title="' + esc(pathTitle(p)) + '">' + c + '</code>' : '<code>' + c + '</code>'; };
 const inl = s => esc(s).replace(/`([^`]+)`/g, (m, c) => codeTag(c)).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
-  .replace(/~~([^~]+)~~/g, '<s>$1</s>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  .replace(/~~([^~]+)~~/g, '<s>$1</s>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, h) => h[0] === '#' ? `<a href="${h}" data-in="1">${t}</a>` : `<a href="${h}" target="_blank" rel="noopener">${t}</a>`);
+/* 29 Nov 2026: headings get GitHub-style ids, so "[F3](#f3-judges-...)" links inside a file (14) jump to the heading. */
+const slug = s => s.toLowerCase().replace(/[`*~]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[^\p{L}\p{N}_\- ]/gu, '').trim().replace(/ /g, '-');
 function md(src) { const L = src.replace(/\r/g, '').split('\n'); let out = '', i = 0; const cells = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
   const list = (ind) => { const ord = /^\s*\d+\./.test(L[i]); let h = ord ? '<ol>' : '<ul>';
     while (i < L.length) { const m = L[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/); if (!m || m[1].length < ind) break; if (m[1].length > ind) { h = h.replace(/<\/li>$/, '') + list(m[1].length) + '</li>'; continue; }
@@ -647,7 +650,7 @@ function md(src) { const L = src.replace(/\r/g, '').split('\n'); let out = '', i
     if (/^\s*\|/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1] || '')) { const hd = cells(l); i += 2; let b = '';
       while (i < L.length && /^\s*\|/.test(L[i])) b += '<tr>' + cells(L[i++]).map(c => '<td>' + inl(c) + '</td>').join('') + '</tr>';
       return '<div class="tw"><table><thead><tr>' + hd.map(c => '<th>' + inl(c) + '</th>').join('') + '</tr></thead><tbody>' + b + '</tbody></table></div>'; }
-    const h = l.match(/^(#{1,4})\s+(.*)$/); if (h) { i++; return `<h${h[1].length}>${inl(h[2])}</h${h[1].length}>`; }
+    const h = l.match(/^(#{1,4})\s+(.*)$/); if (h) { i++; return `<h${h[1].length} id="${esc(slug(h[2]))}">${inl(h[2])}</h${h[1].length}>`; }
     if (/^\s*(---+|\*\*\*+)\s*$/.test(l)) { i++; return '<hr>'; }
     if (/^\s*([-*]|\d+\.)\s+/.test(l)) return list(l.match(/^\s*/)[0].length);
     if (l.trim() === '') { i++; return ''; }
@@ -680,7 +683,7 @@ const statusKey = s => ({ 'measured': 'measured', 'adopted': 'adopted', 'not ado
 function openProof(id) {
   const items = SL[id] || [], sec = document.getElementById(id), nm = sec ? sec.dataset.name : id;
   lastFocus = document.activeElement; $('#docName').textContent = 'How we know: ' + nm; $('#docOpen').removeAttribute('href'); $('#docOpen').style.display = 'none';
-  $('#doc').innerHTML = '<p class="note" style="margin-bottom:16px">Each number on the slide, where it comes from, and how to check it. A green dot: the file was on disk when this page was built.</p>' +
+  $('#doc').innerHTML = '<p class="note" style="margin-bottom:16px">' + (DATA.share ? 'Each number on the slide and where it comes from. The files behind them stay on the author\'s PC.' : 'Each number on the slide, where it comes from, and how to check it. A green dot: the file was on disk when this page was built.') + '</p>' +
     items.map(it => { const k = statusKey(it.status);
       return '<div class="pitem"><div class="pc"><span>' + esc(it.claim) + '</span>' + (k ? badge(k) : '') + '</div>' +
         '<div class="ps">' + esc(it.source || '') + '</div>' +
@@ -690,13 +693,15 @@ function openProof(id) {
   reader.classList.add('open'); reader.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; $('#reader [data-close].btn').focus(); }
 Object.keys(SL).forEach(id => { const sec = document.getElementById(id); if (!sec || !SL[id].length) return;
   const host = sec.querySelector(':scope > div:last-of-type') || sec, n = SL[id].length, withFile = SL[id].filter(i => (i.files || []).some(p => (PROOF[p] || {}).found)).length;
-  const b = el('<button class="howbtn rv" style="--i:6">' + PIC + 'How we know this · ' + n + ' source' + (n > 1 ? 's' : '') + ', ' + withFile + ' with a file</button>');
+  const b = el('<button class="howbtn rv" style="--i:6">' + PIC + 'How we know this · ' + n + ' source' + (n > 1 ? 's' : '') + (DATA.share ? '' : ', ' + withFile + ' with a file') + '</button>');
   b.onclick = () => openProof(id); (sec.id === 'top' ? sec.firstElementChild : sec).append(b); });
-const origOpen = openDoc; openDoc = f => { $('#docOpen').style.display = ''; origOpen(f); };
+const origOpen = openDoc; openDoc = f => { $('#docOpen').style.display = DATA.share ? 'none' : ''; origOpen(f); };
+// the copy to share (built beside this page): no "Open the file" (the files stay on the author's PC), no path counts
+document.head.append(el(DATA.share ? '<style>#docOpen,#proofTiles,.local-only{display:none!important}</style>' : '<style>.share-only{display:none!important}</style>'));
 [['paths found', S.paths_found || 0], ['paths missing', S.paths_missing || 0], ['slide sources', Object.values(SL).reduce((a, x) => a + x.length, 0)]].forEach(([l, v]) => $('#proofTiles').append(el('<div class="tile"><b data-n="' + v + '">0</b><span>' + l + '</span></div>')));
 Object.keys(SL).forEach(id => { const sec = document.getElementById(id); const items = SL[id]; if (!items.length) return;
   const files = items.filter(i => (i.files || []).some(p => (PROOF[p] || {}).found)).length;
-  const b = el('<button><span>' + esc(sec ? sec.dataset.name : id) + '</span><small>' + items.length + ' sources · ' + files + ' with a file · ' + (items.length - files) + ' text only</small></button>'); b.onclick = () => openProof(id); $('#coverage').append(b); });
+  const b = el('<button><span>' + esc(sec ? sec.dataset.name : id) + '</span><small>' + items.length + ' sources' + (DATA.share ? '' : ' · ' + files + ' with a file · ' + (items.length - files) + ' text only') + '</small></button>'); b.onclick = () => openProof(id); $('#coverage').append(b); });
 const KIND = n => /^no file kept/i.test(n) ? 1 : /^note:/i.test(n) ? 2 : /disagree|out of date|no longer|off by one|add to|adds to|the file is|says "result file not kept"|names \d|lists \d|only the|is named/i.test(n) ? 0 : 2;
 const notes = Object.keys(SL).flatMap(id => SL[id].filter(i => i.note || i.fixed).map(i => ({ id, i, k: i.fixed ? 3 : KIND(i.note) })));
 [['The slide disagrees with its source, or is out of date', 0], ['Corrected: a slide or topic that disagreed with its source, fixed on 24 Nov', 3], ['No file was kept: the number rests on the record\'s text', 1], ['Other notes: makers\' claims, rounding, conventions', 2]].forEach(([h, k]) => {

@@ -347,8 +347,8 @@ a frozen held-out seed set the proposer never sees as a third gate (GEPA), and 3
 side by side so the proposed habit is what separated the passes from the fails (ReasoningBank, Training-Free GRPO).
 Not applied: a Pareto pool of candidates, and a bank of past answers as examples (it would teach the exam).
 
-Records: Odysseus academia 3.9 (`E:\Project Lattice\Fractal\Odysseus\docs\ACADEMIA.md`). **Status:** built and
-switched on; the first live session waits for a free PC.
+Records: Odysseus academia 3.9 (`E:\Project Lattice\Fractal\Odysseus\docs\ACADEMIA.md`). **Status:** built; its
+settings say switched off (`enabled: false`), and on 28 Nov 2026 it had never run a live session (no tries recorded).
 
 **How we know.**
 - The workshop's design and the two building lessons: our own build, Odysseus academia 3.9; code `Fractal\rust\parts\odysseus\src\improve.rs` and `Fractal\rust\parts\odysseus\src\improve`; day's activity `AI activity logs\Fractal\2026-11-21.jsonl`. No live result yet (the text says so).
@@ -861,3 +861,336 @@ same paired exam. Put facts that change in the prompt or in retrieval, not in th
 
 **The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe), [LoRA fine-tuning](https://derwina-code.github.io/ai-academia/Study%20hub.html#lora), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)
 
+
+
+## 15. AREX-2: rounds of submit, score and revise, learned by imitation (read 26 Nov 2026; not measured here)
+
+**In short:**
+- **Not self-learning.** AREX-2's weights never change while it works. "Self-improving" means it improves *one
+  solution* over many rounds inside one task, with the earlier rounds in its context.
+- **Trained by imitation only.** It copied long runs by a stronger teacher model. There is no reinforcement learning
+  and no reward in its training.
+- **Most of the gain needs no training.** On MLE-bench Lite, Qwen3.8-27B, Fractal's own model, untrained, went from
+  28.8 to 68.2 when given skill documents and more rounds. AREX-2's training added 13.6 more (81.8). About three
+  quarters of the gain came from the loop and the skills, which Fractal could have without new weights. These are the
+  authors' numbers, from runs of up to 12 hours a task.
+
+**The request.** The user, 26 Nov: "it's the supposed self learning model and works multiple rounds on a single task.
+Are we also able to extract any information on their academia for this method? We could certainly use the learning
+and look to improve it".
+
+**The loop at work** (paper sections 2.1 and 3.3.1).
+1. **A round is one submission.** Within a round the model reads, edits, compiles, runs the sample cases and **writes
+   its own random and edge-case tests**, then submits.
+2. **Feedback is a graded score**, not pass or fail (the share of hidden tests passed, or quality against the best
+   known), plus what the run reported: logs, errors, timings.
+3. **Best so far is tracked.** Failed rounds and regressions stay in its context.
+4. **The budget is stated to it.** 5 hours a problem on Frontier-CS, 12 hours a task on MLE-bench Lite. It stops when
+   the budget ends; the paper describes no stop rule of the model's own.
+5. **Not released:** the coding harness's prompts and how it manages a long context. The research loop's settings
+   are public: summaries refined over up to 10 outer rounds, 300 tool calls a round, context refreshed at 128K tokens.
+
+**How it was trained** (sections 2.2 to 2.4).
+1. **Tasks with a score, made by a teacher model.**
+   - From machine-learning repos on GitHub: improve a metric, scored on a held-out split the agent can't read.
+   - From programming contests: hidden tests, scored by the share passed.
+   - A task is admitted only if the reference solution scores and a simple baseline scores well below it.
+2. **Long teacher runs:** hours and hundreds of tool calls a task, with the budget stated, skill documents, feedback
+   after every submission, failed rounds kept.
+3. **Whole runs kept or dropped.** Kept only if the final best beats a threshold set from the reference, and the run is
+   well-formed (every tool call answered, no peeking at the held-out data).
+4. **Loss only on the steps that move forward:** diagnosing a failure, repairing, changing strategy, choosing the next
+   experiment, submitting a better solution. Nothing is learned from polling, near-duplicate turns or tool output.
+5. **Not given:** which teacher, how many tasks or runs, or the compute.
+
+**Their results** (claimed, not checked here).
+
+| Test | AREX-2 | Comparison |
+|---|---|---|
+| Frontier-CS agent track (188 problems, 5 h each) | 70.7 | best open model in their table 54.7; best closed 76.4 |
+| The same over time | 54.4 at 1 h, 65.9 at 2 h, 70.7 at 5 h | others level off by 2 to 3 h |
+| MLE-bench Lite (any medal, 3 seeds, 12 h) | 81.8 | best other 73.7 |
+| Deep research (BrowseComp, HLE text, GAIA, DeepSearchQA) | 84.0, 52.6, 92.2, 93.8 | its 122B predecessor 82.5, 52.4, 85.4, 89.9 |
+
+**The ladder that matters for us** (section 3.3.3, MLE-bench Lite).
+
+| Step | Score |
+|---|---|
+| Qwen3.8-27B, untrained, no skills | 28.8 |
+| + general skill documents | 41.2 |
+| + skills found for the task, and more rounds | 68.2 |
+| AREX-2, same skills, the first round count | 75.8 |
+| AREX-2, same skills and more rounds | 81.8 |
+
+The paper gives no ablation for the kind of feedback, for reflection or for memory, so it can't say which part of the
+loop does the work.
+
+**What Fractal already has, and what is missing.**
+
+| AREX-2's piece | Fractal today | Missing |
+|---|---|---|
+| Feedback every round | The Rust exam's compiler loop (up to 3 repairs); the check note before each reply (Fractal 3.68) | A graded score; more than a few rounds; best so far restored after a worse round |
+| Writes its own edge-case tests | The check note asks for "every case the doc comments describe" (3.68, 3.84) | It is a prompt line, not a habit; the edge-case line alone gave 22, 22 of 26 (3.84) |
+| Skill documents | The Rust playbook (148 of 156 on HumanEval-rs, 3.84), Odysseus's Cookbook, the Brain | A skill card written for each task before it starts |
+| The budget stated | None | Easy to add |
+| Learning from her own good runs | Sleep writes lessons as files; "training on the failures" waits for the user (3.84) | Imitation on whole runs that raised a score, loss on the forward steps only; a 27B needs Volta |
+
+**What we could try** (ideas only; nothing run; each needs the user's go).
+1. **A round loop for tasks with a score, no training.** State the budget, score every submission (share of hidden
+   tests, or a benchmark time), keep the best so far and go back to it after a worse round, have her write her own
+   edge-case tests each round. Run Fractal and AREX-2 in the same loop: that is the fair test of AREX-2 (Fractal
+   3.100's "long improvement loops" row).
+2. **A skill card per task.** Before a long task, Fractal searches the Brain and the docs and writes a short card.
+   In the ladder, skills and more rounds together were the biggest step (41.2 to 68.2).
+3. **Imitation on her own winning runs** (the paper's future work, not done by its authors). Keep whole runs that
+   raised a score and train only on the forward steps. A small model on this card first; Fractal's 27B on Volta.
+
+**The catch.** The jump came from hours per task, and Fractal's everyday work is short replies. Our own short loop,
+the check before each reply, gave +2 of 26 at 2.3 times the tokens and was not adopted (3.68). So a loop like this
+probably pays only for long tasks with a clear score, not for chat.
+
+**How we know.**
+- The paper (arXiv 2609.38288), the model card and the repo's evaluation settings, read in full by a reading agent on
+  26 Nov; References, "AREX-2's method".
+- Fractal's own pieces: Fractal academia 3.68, 3.84, 3.99 and 3.100.
+
+**Proof.**
+- Sources: `https://arxiv.org/html/2609.38288`, `https://huggingface.co/BAAI/AREX-2`, `https://github.com/VectorSpaceLab/AREX-2` (`docs/evaluation/configuration.md`)
+- Our measurement of AREX-2 in short replies: `Fractal\exam-kit\results\general-hard\a2-arex2.jsonl` (15 of 26), `a2C-arex2.jsonl` (19 of 26)
+- Not kept: the paper's text is not saved on the PC; the numbers above are the authors'.
+
+**The idea behind it:** [The agent tool loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop), [Solve, check, repair with a compiler](https://derwina-code.github.io/ai-academia/Study%20hub.html#repair), [Lessons and playbooks in the prompt](https://derwina-code.github.io/ai-academia/Study%20hub.html#lessons), [Distillation into a small model](https://derwina-code.github.io/ai-academia/Study%20hub.html#distill)
+
+
+## 16. Dr. Zero: one copy writes harder questions, the other learns to answer them (read 26 Nov 2026; not measured here)
+
+**The claim.** Meta's Dr. Zero (arXiv 2601.07055) trains a search agent with no human-written questions or answers.
+Two copies of the same base model take turns:
+- **The proposer** uses a search engine (a Wikipedia index) to write question-and-answer pairs. It is rewarded for
+  questions that are hard but still solvable for the current solver: one the solver always gets right, or never
+  does, earns little.
+- **The solver** learns to answer them by searching over several turns, trained by reinforcement learning (GRPO).
+- **Each iteration**, a better solver pushes the proposer to harder questions: a curriculum that writes itself.
+- **HRPO**, their cheaper training step, groups questions by how many search hops they need and compares each answer
+  with its group, instead of sampling many answers per question.
+
+**What it found.** At 3B, the data-free agent matches a fully supervised search agent overall and beats it on some
+tests (the authors' numbers). A later paper, *Dr. Free* (arXiv 2609.33565), warns that the proposer's answer can sit
+in the passage it started from, so some questions don't really need search.
+
+**Where it fits us.**
+- **Now, without training (inference only):** the proposer half is a supply of new tasks. Fractal could write new
+  scored-loop tasks herself (3.102), keeping those she solves sometimes but not always. That is the same "hard but
+  solvable" rule, used to grow the task set instead of to train. Every task would still need a hidden scorer, a
+  reference that passes it and a selftest, and a person to check that a task's answer isn't given away in its own
+  text, which is Dr. Free's warning.
+- **On Volta (training):** the full loop is reinforcement learning on a small model, in PyTorch with verl. At 3B it
+  could suit Ruby's next brain or a small search specialist. On the list "Saved up for Volta" (Volta academia Part 7).
+- **Not for Fractal's 27B on this card:** RL on a 27B needs far more memory than 16 GB.
+- **Licence:** the code is non-commercial; fine for study on our own machines.
+
+**How we know.**
+- The method, the 3B result and HRPO: the paper's abstract and the repository's README (References, "Dr. Zero").
+- Dr. Free's critique: its abstract only. Nothing measured here.
+
+**Proof.**
+- Sources: `https://arxiv.org/abs/2601.07055`, `https://github.com/facebookresearch/drzero`, `https://arxiv.org/abs/2609.33565`
+- Nothing built or measured; reading only.
+
+**The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Distillation into a small model](https://derwina-code.github.io/ai-academia/Study%20hub.html#distill)
+
+
+
+## 17. Learning from its own successes, judged against fair controls (read 27 Nov 2026; not measured here)
+
+**Why now.** Fractal has three of these running or queued: a bank of graded successes as examples, skill cards
+written from runs the rounds improved, and the scored round loop (sections 15 and Fractal academia 3.102, 3.106);
+the loop's winning rounds are exported as training rows for Volta.
+
+**What the night's reading says** (References, "Night research pass, 27 Nov"):
+- **Example banks can work.** Storing the agent's own successful runs lifted ALFWorld from 73% to 89%, and 93% when
+  each stored example was kept or dropped by how often the tasks it was shown on then succeeded (Sarukkai et al.,
+  NeurIPS 2025). Their bank used embedding search, 6 to 10 short slices, not 2 whole answers by word overlap.
+- **Fair controls shrink the gains.** Given the same extra tokens, a plain agent matched or beat three memory methods
+  (AWM, ASI, ReasoningBank) across WebArena, with Qwen 3.6-27B among the models (2026). Of 21 self-made skills that
+  improved their own tasks, only 5 kept the whole gain on new tasks; the losers had task names and files baked in,
+  or turned one fix into a rule for everything (2026). Low-level traces often transfer badly between coding domains;
+  high-level checks transfer (2026).
+- **Cards: change them in small edits.** Rewriting the whole set at each step shrank it until it failed (ACE).
+  Cards from failures as well as successes scored higher (ReasoningBank 49.7 against 46.5).
+- **The round loop.** AREX-2 is a fine-tune of Fractal's own base model. Before any training, skills and more
+  rounds took Qwen3.8-27B on MLE-bench Lite from 28.8 to 68.2 (its makers' numbers; whether its weights are out is
+  disputed). The scorer must stay hidden, and one model must never both write and judge.
+- **Training on its own runs.** AREX-2 picks whole runs by final score, keeps the failed rounds as context and trains
+  only on steps that made progress. Ours already did the last two (the whole run is the context; only turns in rounds
+  that raised the best score carry weight) but left out runs that never improved; `exam loop export --all` (27 Nov)
+  keeps every run and marks each turn with its round and score, so the choice of runs can be made later. Mixing in general data kept
+  tool use (one study: a curated set alone cut tool calls from 83% to 52%); gains flatten after 1 or 2 rounds of
+  self-training (ReST-EM).
+
+**What it means here.**
+1. Every test of a bank or card gets a same-budget control and a memory-wiped control, and is judged on tasks the
+   bank was not built from. The queued hard-exam run with examples (hE) draws its bank from the same exam, never a
+   task's own answer; near-copies among sibling tasks are the leak to check, from the example ids each row records.
+2. A card is adopted only after it helps on held-out tasks, with names and paths stripped.
+3. Log the gain per round, to see whether 5 rounds pay or 2 to 3 are enough. (First answer, 27 Nov, Fractal's
+   second five-round run: mean best 0.809, 0.863, 0.872, 0.887, 0.888 after rounds 1 to 5, so most of the gain comes
+   by round 2 to 4.)
+4. Export every run with each turn's round and score (`--all`, built 27 Nov), so either training format can be
+   built on Volta.
+
+**How we know.**
+- The night research report and its sources (arXiv 2505.00234, 2606.15017, 2609.39148, 2604.14004, 2510.04618, 2509.25140, 2609.38288, 2407.04549, 2606.14179, 2312.06585). Abstract-only for some 2026 papers; marked S in References.
+
+**Proof.**
+- Report: `Fractal\reports\Night research for Lattice leads.md`; notes `Fractal\research_notes\Night research for Lattice leads\self_improvement.md`
+- Nothing built or measured from this section yet.
+
+**The idea behind it:** [Lessons and playbooks in the prompt](https://derwina-code.github.io/ai-academia/Study%20hub.html#lessons), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+
+
+## 18. Self-Improvement Memory: a harness optimiser that remembers what it tried (read 28 Nov 2026; not measured here)
+
+**In short:** a Google paper (Yu et al., arXiv 2611.18856, 13 Nov 2026) keeps a record for the AI that edits an
+agent's harness. Edits are grouped by the problem they tried to fix. Each one carries its reason, the tasks it was
+predicted to fix and what really happened. The paper calls this the "Self-Improvement Memory" (SIM). When the benchmark
+or the task model changed, carrying the record over beat carrying over only the improved harness:
+- in all 6 cross-benchmark settings and all 4 cross-model domains;
+- in coding, by 2.36 points on average over ten paired runs (p = 0.003).
+
+For us: Odysseus's workshop already keeps a record of every try, but its proposer never reads it. Giving it that
+record, and a prediction to check, is a small change and costs almost nothing on the card. The workshop has never run
+live, though, so there is nothing yet to compare against.
+
+**How we heard of it.** The user sent AI Search's video "Google cracks recursive self improvement" (YouTube, 26 Nov
+2026, 14 min) on 28 Nov 2026. Only its title and chapter list were used here; everything below is from the paper.
+
+**The setting** (the paper, sections 3 and 4, appendices B to D):
+- **Who is who.** A *harness* is "an executable program" around a frozen task model. It decides the model's context,
+  tools and execution flow. A separate *proposer* and *selector* (Gemini 3.8 Flash in the main runs) rewrite the
+  harness code.
+- **One round.** The proposer writes 5 candidate edits. They are run on the *evolve* half of the tasks, 5 tries per
+  task. The selector picks one, weighing "performance, complexity, domain specificity, and regression risk", or keeps
+  the harness unchanged. There are 10 rounds per run. The *held-out* half is only for measuring; neither agent sees it.
+- **Continual RSI (CRSI).** Keep improving an already-improved harness after something changes:
+  - **a new benchmark:** Terminal-Bench 2.1 to Terminal-Bench 4; three text-classification datasets to eight others;
+    Harvey LAB to JobBench, GDPval and APEX-Agents; EngDesign to Frontier-Eng;
+  - **a new task model:** Claude Opus 5.5 to Gemini 3.8 Flash.
+- **It builds on** Meta-Harness, AHE and RRSI. RRSI is Google's earlier paper, with code under Apache 2.0, and
+  already kept a history that includes rejected edits. The new part is carrying the record across a change, and its
+  shape.
+- **What one SIM entry holds:**
+  - a root-cause line, for example "premature completion";
+  - the attempts made under it, each with:
+    - the edit and its reason;
+    - the tasks it was *predicted* to fix (written before the run), and which it really fixed or missed;
+    - pass counts;
+    - where it came from: domain, benchmark, model and round.
+  - Only the chosen edit of a round is written, and its regressions are written too. A round with no change writes
+    nothing.
+  - The whole record goes into the proposer's system prompt, "without retrieval or truncation".
+
+**What it showed** (status C: the authors' numbers; held-out scores, before → after 10 rounds):
+
+| Setting | Restart from the seed (no record) | Improved harness only | Root causes only | Full SIM |
+|---|---|---|---|---|
+| Coding, TB4, AHE seed | 16.36 → 19.39 | 18.18 → 20.61 | 18.18 → 18.79 | 18.18 → **24.85** |
+| Coding, TB4, Terminus-2 seed | 18.18 → 19.39 | 19.39 → 19.39 | 19.39 → 20.61 | 19.39 → **21.82** |
+| Text classification, NoMemory seed | 68.60 → 72.00 | 71.40 → 71.00 | 71.40 → 73.40 | 71.40 → **73.60** |
+| Text classification, FewShotAll seed | 75.72 → 75.92 | 72.92 → 74.12 | 72.92 → 75.52 | 72.92 → **77.92** |
+| Workspace, ReAct seed | 73.89 → 82.98 | 74.93 → 85.07 | 74.93 → 85.54 | 74.93 → **87.89** |
+| Engineering, ReAct seed | 39.13 → 40.87 | 39.13 → 42.61 | 39.13 → 42.61 | 39.13 → **46.96** |
+
+- **Ten paired coding runs** (Terminus-2 seed, TB4): mean start 18.36; 19.33 without the record and 21.70 with it.
+  That is +2.36 (95% CI 1.05 to 3.68; p = 0.003). SIM won 9 of 10 pairs; the one loss was −0.61.
+- **A new model.** A harness improved for Opus started *below* Gemini's own seed in every domain, by 0.60 to 5.48
+  points. Full SIM ended 3.60 to 11.33 points above the harness alone. The largest gap is the workspace domain: 84.75
+  against 73.42 from 68.41, with a seed of 73.89. That is the headline number in the press coverage, and it comes from
+  one run.
+- **A root cause alone is not enough.** "Root causes only" landed between 1.82 below and 2.40 above the plain
+  harness. The full record beat it everywhere. In the coding trace, the run with the record kept an inherited
+  completion check and added checks for the new benchmark. Without it, the run tightened the check and wrongly put
+  that down to its own first round.
+- **Newer task models** (Terminal-Bench 2.1; seed / fresh run / continued run):
+  - Gemini 3.5 Flash: 70.2 / 73.3 / 76.8
+  - Gemini 3.8 Flash: 87.2 / 88.9 / 90.5
+  - Gemini 4 Argon: 89.7 / 95.6 / 94.8 (continuing *lost* 0.8 to starting fresh on the strongest model)
+- **One harness for three models** (text classification; Grok 4.20 Reasoning, Opus 5.5, Gemini 3.8 Flash): a single
+  "unified" harness built from all three models' feedback scored 75.24 held-out. A harness made for each model
+  scored 75.20 on average, and the shared seed 73.28. A harness improved on one model and run on all three averaged
+  66.84 to 72.24.
+- **Cost:** a coding round took "about 4 h" (1.7 h evaluating, 34 min writing candidates). Tokens and money are not
+  given.
+
+**The limits.**
+- The authors' own limits:
+  - repeated runs only for coding (33 held-out TB4 tasks); one run per condition elsewhere;
+  - only settings with compatible harness interfaces;
+  - the optimiser's planning and search fixed;
+  - SIM tested only as a whole.
+  - Their ethics note: "A self-modifying harness could satisfy an evaluator without solving the intended task."
+- Ours:
+  - the selector is a model, with no significance bar stated;
+  - the record grows with no cap, which a small local context would not allow;
+  - the proposers are frontier models, not one of the task model's size;
+  - no code for SIM is mentioned, and RRSI's repository does not include it.
+
+**What it means for us: Odysseus's workshop** (this file's workshop section; Odysseus academia 3.9 and 3.19; read in
+its code on 28 Nov 2026).
+
+| | Google's SIM loop | Odysseus's workshop |
+|---|---|---|
+| What changes | harness code (context, tools, flow) | habits (one sentence each, at most 10) and his tools' instructions; never code |
+| Who proposes | a frontier model, 5 candidates a round | his own 20B model, 1 candidate a session |
+| How a change is judged | a model selector reading evolve-set scores, 5 tries per task | code-graded tasks, paired old against new at temperature 0, two rounds, sign test p ≤ 0.05, no area 2 or more worse |
+| Held-out tasks | measured only, never shown to the optimiser | a frozen set as a third gate: a change worse there is not kept |
+| Regressions | written into the record; the selector weighs "regression risk" | blocked by the area rule; old habits re-tested by taking them out; undo from a page |
+| Memory of what was tried | the full record, grouped by root cause, in the proposer's prompt | every try is saved with its reason, tallies and verdict, kept or not; **the proposer is never shown it** |
+| Predictions checked | yes, tasks it should fix, written before the run | no |
+| After a change of model or benchmark | continues from the record | no plan yet |
+| Run so far | 10 rounds per run, many runs | **none live**: switched off since 21 Nov, no try recorded |
+
+**What we could try, smallest first:**
+1. **Let the proposer read its own tries.** Give the proposal for an area its last few tries (kept and not kept),
+   each with its reason and verdict. Ask it to name the root cause it is working on, or a new one. This would stop
+   it proposing a habit that already failed. The cost is a few hundred tokens in one prompt per session, on a model
+   already loaded.
+2. **Predict, then check.** Before the trial, ask which failed tasks the change should fix. The grader is code, so
+   the check is free. A change that wins for reasons other than the predicted ones is worth a look before it is kept.
+3. **Carry the record over when his model changes.** Keep habits and the record, and re-test each inherited habit
+   on the new model; the retire step already does this one at a time. The paper's own table warns that on its
+   strongest model, continuing lost to a fresh start.
+4. **Measuring any of this.** The paper needed ten paired runs of 10 rounds to show 2.36 points in coding. Ours
+   would be workshop sessions with and without the record, counting changes kept and held-out wins. On a shared card
+   with 45-minute sessions every 6 hours that takes weeks. And the workshop must first run at all.
+
+**Cost on one 16 GB card.** The record is a text file and a longer prompt, so it adds no memory and little time.
+The cost that matters is the one we already pay: card time for trials. The paper's 5 candidates a round would
+multiply it by five, and that, not the memory, is what our sessions can't afford.
+
+**Verdict.** It is worth copying in the cheap form (1 and 2). It is not yet worth measuring, because the workshop has
+not run live. Nothing in the paper was measured here. Its gains are modest in coding (+2.36 on 33 tasks), larger in
+single runs elsewhere, and all come with frontier models as the editors. 03 section 4 found a 27B's self-written
+rules failed to transfer. That is the open question here too: can a model of Odysseus's size use such a record?
+
+**How we know.**
+- The method, every number above, the limits and the cost per round: "Yu, Xia, Pan, Tang, Liu, Yu, Jiang, Chen, Xue,
+  Yu (Google Cloud AI, Google DeepMind, Penn State), *Self-Improvement Memory Enables Continual Recursive
+  Self-Improvement*, arXiv 2611.18856" (HTML v1 read: abstract, sections 3 to 5, Tables 1 to 5 and 7, appendices B.1,
+  B.2, C.1, D, the conclusion, limitations and ethics; R, its numbers C).
+- RRSI and its released code: "Xia et al., *RRSI: Regularized Recursive Self-Improvement of Agent Harnesses*, arXiv
+  2609.24972; github.com/google-research/rrsi" (README only; S).
+- The workshop: Odysseus academia 3.9 and 3.19, and its code read on 28 Nov 2026: `propose` is given the failures,
+  the contrasts, real use and current habits, but not the tries file. The workshop's settings say `enabled: false`,
+  and its folder holds no tries file.
+- The video: title, channel and chapter list only; its captions were not read.
+
+**Proof.**
+- Nothing built or measured; reading only.
+- Code compared: `Fractal\rust\parts\odysseus\src\improve.rs` (`propose`, `session`, `record`, `decide`)
+- Check it yourself: `cargo test` in `Fractal\rust\parts\odysseus` (the workshop's sign test, adoption rule and
+  stand-in session).
+- Not kept: no workshop session has run, so there is no tries file to compare.
+
+**The idea behind it:** [A harness optimiser with a memory of what was tried](13%20Techniques%2C%20explained.md#a-harness-optimiser-with-a-memory-of-what-was-tried), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Lessons and playbooks in the prompt](https://derwina-code.github.io/ai-academia/Study%20hub.html#lessons)

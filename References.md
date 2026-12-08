@@ -186,3 +186,84 @@
 | Schneier and Kelsey 1998; Crosby and Wallach, USENIX Security 2009 | Tamper-evident logs | 12 | B |
 | CVE-2025-53773 (embracethered.com); Nx "s1ngularity" (wiz.io); Replit incident (oecd.ai); OWASP Top 10 for Agentic Applications (Dec 2025) | Incidents and guidance | 12 | S |
 | Vectra, *2023 State of Threat Detection*; Prometheus Alertmanager docs; Google SRE book, ch. 6 | Alert fatigue | 12 | S |
+
+## AREX-2's method (26 Nov 2026; for 06 section 15)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| BAAI, *AREX-2* paper, arXiv 2609.38288 (29 Sep 2026; HTML v1 read in full) | Rounds of submit, score, revise; imitation training on long improvement runs; the MLE-bench Lite ladder | 06 | R (its numbers: C) |
+| BAAI, AREX-2 model card (huggingface.co/BAAI/AREX-2) and repo VectorSpaceLab/AREX-2 (README, docs/evaluation/configuration.md, data/README.md) | Settings of the research loop; the coding harness not released | 06 | R |
+| Lu et al., *AREX*, arXiv 2607.21461; OpenMLE, arXiv 2607.28568 | The earlier recipe and the MLE protocol AREX-2 builds on | 06 | S (cited, not read) |
+
+## Models passing memory instead of text, and checking a rebuild by its pixels (26 Nov 2026; for 11 section 11 and Fractal academia 3.103)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Alabdulkareem, Tenison, Zhang, Zhu, Katz, Gutfreund, *Swarm Telepathy: Prefill-Free KV-Cache Transfer Across Families*, arXiv 2610.15095; repo github.com/Ar-Kareem/SwaT (README read in full) | One model's KV-cache translated into another family's by a ~300M mapper; >90% of the receiver's text score kept; +40% and 4× against text summaries at matched budgets | 11 | R (its numbers: C) |
+| Post on X by @HowToPrompt__, 25 Nov 2026 | How we heard of SwaT; it overstates ("telepathy", "crush text") | 11 | S |
+| Cache-to-Cache, arXiv 2510.03215; a closed-form linear KV mapping, arXiv 2608.03893 | Earlier work on passing caches between models | 11 | S (cited, not read) |
+| storytold, *Craft Anything* (github.com/storytold/craft-anything, v0.6.1, 12 Nov 2026, Apache-2.0/MIT; README read in full) | Study → build → check → refine; the check compares a rebuild with the original at three widths by 16-pixel tile colours and SSIM | Fractal 3.103 | R |
+| Wang, Bovik, Sheikh, Simoncelli, *Image quality assessment: from error visibility to structural similarity*, IEEE TIP 2004 | SSIM, the detail measure | Fractal 3.103 | B |
+
+## Dr. Zero: a proposer and a solver that train each other (26 Nov 2026; for 06 section 16)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Yue et al. (Meta Superintelligence Labs, UIUC), *Dr. Zero: Self-Evolving Search Agents without Training Data*, arXiv 2601.07055 (Jan 2026; v2 Jul 2026); repo github.com/facebookresearch/drzero (README read in full; non-commercial licence) | A proposer writes hard-but-solvable search questions, a solver learns to answer them by RL; HRPO groups questions by number of hops; matches a supervised search agent at 3B | 06 | R (its numbers: C) |
+| *Dr. Free: You Don't Need Difficulty Rewards for Self-Evolving Search Agents*, arXiv 2609.33565 | The critique: the proposer's answers can sit in its seed passages, so questions may be answerable without search | 06 | S (abstract only) |
+| YouTube short by @betterstack, about Nov 2026 ("Meta just made a massive AI breakthrough") | How we heard of it; no captions or description, identified from its proposer and solver diagram | 06 | S |
+
+## Night research pass, 27 Nov 2026 (for 01 s14, 05 s9, 06 s17, 08 s7, 12 s10; report `Fractal\reports\Night research for Lattice leads.md`)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Microsoft Learn, *Using cross-adapter resources in a hybrid system*; Microsoft DirectX blog, *GPUs in the Task Manager* | When Windows re-decides the display GPU; per-process GPU memory over-counts | 01 | R |
+| github.com/anthropics/claude-code issue #56805 (May 2026) | An Electron app ignoring Windows' per-app GPU choice on a 9950X + 5070 Ti | 01 | R |
+| KGP Talkie, *Qwen 3.8 27B llama.cpp speed settings*; github.com/sudoingX/qwen38-mtp | MTP draft length sweeps, p-min, ngram-mod | 01 | R |
+| llama.cpp docs/speculative.md; PR #23269; issues #23184, #30276; janhq/jan PR #9186 | Speculative types, parallel MTP, spill on Windows, recurrent-state copies | 01 | R |
+| dev.to/pastgengamer (multi-stream throughput); NVIDIA Developer Forums MTP thread; Paul's Programming Notes (16 GB Qwen 3.8) | Batching against drafting; 16 GB fit | 01 | R |
+| Wccftech, iGPU display cable and VRAM (Oct 2026) | Reddit claims of VRAM freed by the iGPU move | 01 | C |
+| Gutiérrez et al. *HippoRAG 2*, arXiv 2502.14802 | Embedding-seeded walk; ablations | 05 | R |
+| Vera et al. *EmbeddingGemma*, arXiv 2509.20354; huggingface.co/google/embeddinggemma-300m | Prompts, dimensions, quantisation, no float16 | 05 | R |
+| Bruch et al. *An analysis of fusion functions for hybrid retrieval*, arXiv 2210.11934 | RRF against weighted fusion | 05 | R |
+| Weller et al., EACL 2024 Findings; LongMemEval, arXiv 2410.10813; arXiv 2609.11646 | Query expansion; keys per note; abstention by score shape | 05 | S |
+| Sarukkai et al. *Self-generated in-context examples*, arXiv 2505.00234 (NeurIPS 2025) | Banks of own successes, curated | 06 | R |
+| arXiv 2606.15017 (budget-matched memory study); arXiv 2609.39148 (self-evolved skills on held-out tasks); arXiv 2604.14004 (transfer in coding agents) | Fair controls for memory and skills | 06 | S |
+| ReasoningBank, arXiv 2509.25140; ACE, arXiv 2510.04618 | Cards from failures; small edits, not rewrites | 06 | R |
+| AREX-2, arXiv 2609.38288; orcarouter.ai on its release | Rounds, skills, training on progress steps; weights disputed | 06 | R, C |
+| arXiv 2407.04549; arXiv 2606.14179; ReST-EM, arXiv 2312.06585; arXiv 2607.21612 | Self-judging inflation; data mixing; self-training rounds; LoRA against full | 06 | S |
+| Design2Code, arXiv 2403.03163; FullFront, arXiv 2505.17399; UI2Code^N, arXiv 2511.08195 | Page metrics people agree with | 08 | R |
+| DCGen, arXiv 2406.16386; ReLook, arXiv 2510.11498; Visual-ERM, arXiv 2603.13224 | Error kinds, revision loops, ranked differences | 08 | R |
+| *When Thinking Fails*, arXiv 2505.11423; Lewis-Lim et al., arXiv 2510.21007 | Self-judged and confidence gating against an oracle | 12 | R |
+| DART, arXiv 2606.23181; Qwen3 technical report, arXiv 2505.09388; arXiv 2510.22977; arXiv 2503.01747 | Draft agreement; thinking budgets; tool hallucination; small-sample error bars | 12 | S, R |
+
+## Gemini 4 Neon and ECC (27 Nov 2026; for 12 s11 and 03 s15)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Google DeepMind, *Gemini 4 Neon model card*, deepmind.google/models/model-cards/gemini-4-neon (18 Nov 2026); Two Minute Papers, "DeepMind's New AI Is Way Too Good To Be Free" (YouTube, 27 Nov 2026) | A cloud frontier model's claims and safety notes | 12 | C |
+| affaan-m, *ECC (Everything Claude Code)*, github.com/affaan-m/ECC (MIT); skillwars.ai Instagram reel (2 Nov 2026) | A packaged agent team for Claude Code | 03 | C |
+
+## Looped transformers (28 Nov 2026; for 01 s15 and 13 *Looped transformers*)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Sebastian Raschka, post on X, 25 Nov 2026 (x.com/rasbt/status/2125249956495953973) | How we heard of it: "5 looped transformers" in his gallery after GLM-5.4 | 01 | S (not opened: X refused the request; text as passed on with the link) |
+| Raschka, *LLM Architecture Gallery* (sebastianraschka.com/llm-architecture-gallery/): model cards for Ouro-Thinking 2.6B, Nanbeige 4.2 3B, Dory1.0 4B, Inkling 2 Mini and GLM-5.4, and its *Looped Transformer* page (.../looped-depth-sharing/), read 28 Nov 2026 | The five looped models: layers, passes, KV per token, training, licences | 01, 13 | R |
+| Zhu, Wang, Hua et al. (ByteDance), *Scaling Latent Reasoning via Looped Language Models* (Ouro), arXiv 2510.25741 (v1 29 Oct 2025) | Looped LMs pre-trained at 7.7T tokens; learned exit; KV reuse (Table 14); about 2 bits per parameter | 01, 13 | R (its numbers: C) |
+| Geiping, McLeish, Jain, Kirchenbauer et al., *Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach*, arXiv 2502.05171 (Feb 2025) | Recurrent depth; 3.5B on 800B tokens | 01, 13 | S (abstract only) |
+| Dehghani et al., *Universal Transformers*, arXiv 1807.03819 (2018); Bae et al., *Mixture-of-Recursions*, arXiv 2507.10524 (2025) | Shared depth with per-token halting; per-token recursion depth by a router | 13 | B (cited through the gallery, not read) |
+| Z.ai, *GLM-5.4* overview (docs.z.ai/guides/llm/glm-5.4); blog z.ai/blog/glm-5.4 did not load here | 28 layers looped twice, per-pass gates, hybrid KV cache, index reuse, 30B ablation, availability | 01, 13 | R (its numbers: C) |
+| Nanbeige LLM Lab (BOSS Zhipin), *Nanbeige4.2-3B: Unlocking Agentic Capabilities in a Compact Model*, arXiv 2607.22083 (section 2.1); README at huggingface.co/Nanbeige/Nanbeige4.2-3B | Two passes; "approximately 75%" token efficiency; scratch against conversion; KV sharing; scores | 01, 13 | R (numbers: C) |
+| NVIDIA, *Nemotron-Labs Dory1.0-4B* model card (huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16) | 1 to 4 loops at load time; last-loop KV; scores per loop count | 01, 13 | R (numbers: C) |
+| Thinking Machines Lab, *Inkling 2 Mini* release (thinkingmachines.ai/news/inkling-2-mini/) and model card; Unsloth's GGUF README and Mainline_Support README (huggingface.co/unsloth/Inkling-2-Mini-GGUF) | Layers 7–18 run three times; 5.4B per token; benchmark table; file sizes and KLD; b12611 needed | 01, 13 | R (numbers: C) |
+| llama.cpp: `src/llama-arch.cpp` on master (28 Nov 2026); PRs #25994 (Nanbeige4.2, merged 27 Jul 2026), #32217 and #32694 (Inkling 2, merged), #32695 (draft), #33058 (open), #29823 (Ouro, open), #30306 (Dory, open); issues #32910 and #32778 (open) | Which looped models llama.cpp runs; bugs open on 27 Nov 2026 | 01 | R |
+
+## Self-Improvement Memory (28 Nov 2026; for 06 s18 and 13 *A harness optimiser with a memory of what was tried*)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Yu, Xia, Pan, Tang, Liu, Yu, Jiang, Chen, Xue, Yu (Google Cloud AI, Google DeepMind, Penn State), *Self-Improvement Memory Enables Continual Recursive Self-Improvement*, arXiv 2611.18856 (v1, 13 Nov 2026; HTML read: sections 3 to 5, Tables 1 to 5 and 7, appendices B, C.1, D, limitations, ethics) | A record of harness edits by root cause, with predictions and outcomes, carried across benchmarks and models; +2.36 in ten paired coding runs; a unified harness for three models | 06, 13 | R (its numbers: C) |
+| Xia et al., *RRSI: Regularized Recursive Self-Improvement of Agent Harnesses*, arXiv 2609.24972; github.com/google-research/rrsi (Apache 2.0; README read) | The earlier Google loop SIM builds on: capped edits, full edit history, noise floor, pruning | 06, 13 | S (README only; its numbers: C) |
+| Meta-Harness (Lee et al., 2026); AHE (Lin et al., 2026) | Harness search over code and traces; edit-level predictions checked against outcomes | 06 | S (cited through the SIM paper, not read) |
+| AI Search, "Google cracks recursive self improvement" (YouTube, 26 Nov 2026) | How we heard of it | 06 | S (title and chapters only) |

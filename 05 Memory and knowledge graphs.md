@@ -106,7 +106,8 @@ pass in `potential ideas.md`.
 - **Without hardware to train a 27B,** keep the schedule and the filters and update memory instead of weights:
   nightly, only while the PC is free.
 - **Grounding check:** a proposed lesson is kept only if ≥ 60 % of its content-word stems appear in the source chat,
-  it's new (< 0.7 overlap with existing entries), and it is neither secret nor sensitive.
+  it's new (similarity to every existing entry below 0.6: `KNOWN = 0.6` in both `sleep.py` and `learn\src\sleep.rs`;
+  this line said 0.7 until 29 Nov 2026), and it is neither secret nor sensitive.
 - **Measured:** a dry run proposed 4 lessons; grounding dropped the one the model had invented. **Models confidently
   "remember" things that never happened.**
 - **Privacy filter:** one proposal described the user's private voice samples, which led to a sensitive-topic filter.
@@ -115,7 +116,7 @@ pass in `potential ideas.md`.
 
 **How we know.**
 - Wake and sleep, low-rank consolidation and dreams: outside source, Behrouz, Hashemi, Javanmard, Mirrokni. *Language Models Need Sleep*, arXiv 2606.03979 (2026).
-- The grounding rule (≥ 60 % stems, < 0.7 overlap, not secret), the dry run of 4 lessons with one invented dropped, and the `SENSITIVE` filter: our own build and measurement, Fractal academia 3.13; code `Fractal\fractal\sleep.py`, tests `Fractal\runtime\experiments\tests\sleep_unit.py`; dry-run output not kept.
+- The grounding rule (≥ 60 % stems, < 0.6 similarity, not secret), the dry run of 4 lessons with one invented dropped, and the `SENSITIVE` filter: our own build and measurement, Fractal academia 3.13; code `Fractal\fractal\sleep.py`, tests `Fractal\runtime\experiments\tests\sleep_unit.py`; dry-run output not kept.
 - GrindPilot's behaviour evidence: the GrindPilot record, `E:\AI academia\GrindPilot - an evidence-driven agent that learns to play games from the screen.md` (sections 4 and 5), and `GRINDPILOT_BRAIN.md` section 5.2.
 
 **Proof.**
@@ -249,3 +250,60 @@ Two small ideas worth keeping from the "second brain" products:
 
 **The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Graph memory with personalised PageRank](https://derwina-code.github.io/ai-academia/Study%20hub.html#ppr)
 
+
+
+## 9. Embeddings beside the graph: what to try, and how to judge it fairly (read 27 Nov 2026; built, queued)
+
+**The question.** The recall exam's different-words half is the weak spot: what Fractal uses now ("live") finds 23 of
+52, and 18 of those questions share no word with their note (section 8). Word fixes are exhausted. EmbeddingGemma
+(300M, on disk since 14 Nov) finds notes by meaning.
+
+**What the night's reading says** (References, "Night research pass, 27 Nov"):
+- **Where meaning enters the graph matters most.** In HippoRAG 2 (ICML 2025), linking the question to the graph by
+  surface words instead of by embedding cost the most (Recall@5 87.1 to 74.6); seeding the walk with embeddings is
+  what beat a strong 7B embedder. Graph gains came on multi-hop questions and were about nil on single facts, so the
+  "which chat" questions should be scored on their own.
+- **EmbeddingGemma's own advice:** the query prompt `task: search result | query:`, and the note's real title in
+  `title: ... | text:` (its card says a title helps). Keep all 768 dimensions (256 costs 3.7 points); Q8_0 costs
+  about 0.2; never float16. Whether llama.cpp's file applies the model's projection after pooling is unconfirmed:
+  a few cosines against the reference library would settle it.
+- **Fusion.** RRF with k = 60 was made for long lists; with 6 notes handed back from 213, ranks 1 and 10 count almost
+  the same (1/61 against 1/70). A weighted mix of normalised scores, tuned on a separate split, generalises better.
+- **A reranker** (bge-reranker-v2-m3 or Qwen3-Reranker-0.6B, tied on BEIR) over the top 20 to 30 is the likeliest
+  big gain on different words. Query rewriting (HyDE) tends to hurt strong retrievers; extra keys per note written
+  at save time (as LongMemEval does) move the paraphrasing offline instead.
+- **"Nothing in memory"** is badly served by one cosine threshold; the shape of the score list did much better in one
+  2026 paper (AUROC 0.856). Eight no-answer questions are too few to set anything: 20 to 40 more are needed (adding
+  exam items is the user's decision).
+- **Judging it:** McNemar on the questions that flip, MRR beside hit@6, and no tuning on the 52 questions the claim
+  is made on.
+
+**What was built** (Fractal academia 3.106): methods `embed`, `graph+embed`, `live+embed`, `embed-walk` (the graph's
+walk started from the 30 notes nearest by embedding, HippoRAG 2's way in) and `live+embed-walk`, with each note's own
+title in its prompt. They run only when named; memory and live recall are untouched. Queued after the PC restart,
+with EmbeddingGemma on the CPU.
+
+**How we know.**
+- Our baseline: section 8 and Fractal academia 3.93-3.94 (live 52 of 52 same words, 23 of 52 different words; graph 50 and 18).
+- Others' numbers: the night research report (HippoRAG 2 arXiv 2502.14802; EmbeddingGemma arXiv 2509.20354 and its model card; Bruch et al. arXiv 2210.11934; Weller et al. EACL 2024; LongMemEval arXiv 2410.10813; arXiv 2609.11646). Not measured here yet.
+
+**Proof.**
+- Code: `Fractal\rust\parts\learn\src\recall_exam.rs` (`embed_walk`), `Fractal\rust\parts\learn\src\recall_exam\embed.rs` (`note_titled`); `cargo test --offline` 49 of 49 (test `the_walk_starts_where_embedding_points_and_follows_links`)
+- Queue: `Fractal\runtime\leads\run_recall.sh`; notes `Fractal\research_notes\Night research for Lattice leads\hybrid_recall.md`
+
+**The idea behind it:** [Graph memory with personalised PageRank](https://derwina-code.github.io/ai-academia/Study%20hub.html#ppr), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)
+
+**Added 27 Nov 2026, later the same night: the fusion tuned on half the questions** (Fractal academia 3.109;
+`learn.exe recall-exam --tune` and `--tune-embed`, no model). The 112 questions with an answer were split by item
+(both wordings of one thing on the same side), the fusion's constant and weights chosen on one half and reported on
+the other, both ways round.
+- **Today's recall (walk and words):** no setting wins on both halves, so its constant 60 is fine as it is.
+- **With embeddings as a third list:** a small constant (1 to 5), word search at half weight and embeddings at 2 to 3
+  won on both held-out halves: different-words questions found 22 and 21 on the two halves (43 of 52 in all; live
+  recall 23 of 52), same-words unchanged (52 of 52), MRR 0.742 and 0.778 against 0.708 and 0.665 for the same lists fused as
+  today. The research above guessed this (RRF k = 60 is made for long lists; tune a weight on a split); here it held.
+  Handed over is not answered: the model's answers with such a packet are still to measure, and adopting it changes
+  recall, which is the user's decision.
+- **The candidate put to the user** (c 3, words 0.5, embeddings 2.5, fixed between the two halves' choices): on all
+  112 questions, different-words found 46 of 52, same-words 52 of 52, MRR 0.781 (live recall: 23, 52, 0.594). Set after
+  seeing both halves, so the held-out 43 of 52 above is the honest figure.

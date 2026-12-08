@@ -196,3 +196,38 @@ Forest Labs' terms, left for the user to accept.
 
 **The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram)
 
+
+
+## 7. Scoring a built page against its target: pixels, and what people actually reward (built 26 Nov 2026; read 27 Nov)
+
+**What was built** (Fractal academia 3.103). Edge without a window takes screenshots at 375, 768 and 1280 wide; a
+16-pixel tile layout score and SSIM detail score are combined and scaled by size, and a text-only model gets the
+differences in words (block edges, worst bands). A blank page scores 0.08 to 0.22, the target 1.0, Fractal's first
+builds 0.5 to 0.62.
+
+**What the night's reading says** (References, "Night research pass, 27 Nov"):
+- **People reward blocks in the right place.** In Design2Code's human study, block position (0.76) and block match
+  (0.74) predicted preference best, then CLIP (0.49) and colour (0.35); text similarity was negative. Benchmarks
+  that agree well with people use the page's elements (FullFront's DOM score: Spearman 0.915). Picture-similarity
+  scores can be gamed: very different pages get near-equal CLIP scores, and training on CLIP did worse than not.
+- **Block match from the DOM.** Take the text boxes the browser itself laid out on both pages, pair them by text
+  (dropping pairs under 0.5), and divide matched area by matched plus *all* unmatched area. A blank page then scores
+  0 by itself.
+- **Feedback.** 85% of one model's errors were missing elements, so list missing blocks first, then shifted, then
+  colour, each with a place and size. Giving the model the target's text once helped weak models a lot. Plain
+  revision helped little and untrained models got worse over rounds; keeping only a build that beats the best so far
+  (ours) is the guard. Compare full page height, not the first screen, and zero any failed or one-colour render.
+
+**What it means here.** Keep the pixel score as the detail term, gated by DOM block recall; add a block-match and
+position term; rank the hints by kind. The f-v1, f-v5 and AREX-2 page runs queued on 26 Nov use the pixel score as
+built, so they are compared with each other only.
+
+**How we know.**
+- Ours: Fractal academia 3.103 (selftest and first builds).
+- Others: Design2Code arXiv 2403.03163, FullFront arXiv 2505.17399, UI2Code^N arXiv 2511.08195, DCGen arXiv 2406.16386, ReLook arXiv 2510.11498, Visual-ERM arXiv 2603.13224 (night research report). Not measured here.
+
+**Proof.**
+- Code: `Fractal\exam-kit\src\pixel.rs`; tasks `Fractal\exam-kit\data\loop\visual.json`
+- Notes: `Fractal\research_notes\Night research for Lattice leads\visual_scoring.md`
+
+**The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)

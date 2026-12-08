@@ -14,8 +14,8 @@ How to read a section:
   brackets says which.
 - **Try it** names the lesson in **Study hub.html** that lets you change the numbers and watch the result.
 
-The 21 techniques fall into four groups: measuring (1 to 4), running a model on one card (5 to 7), making an agent
-work (8 to 12, 16, 17), changing or combining models (13 to 15), and keeping the system honest and alive (18 to 21).
+The 23 techniques fall into five groups: measuring (1 to 4), running a model on one card (5 to 7, 22), making an agent
+work (8 to 12, 16, 17, 23), changing or combining models (13 to 15), and keeping the system honest and alive (18 to 21).
 
 ---
 
@@ -330,7 +330,11 @@ something spills to system RAM and writing speed falls three to four times.
 
 *Worked example (ours).* Fractal's file holds 27,320,697,856 weights at an average 4.17 bits: 27.32 × 10⁹ × 4.17 / 8
 = **14.24 GB** (the file is 14,241,849,344 bytes, 13.3 GiB); in BF16 the same model is 54.65 GB (Fractal 3.42). Top
-speed on the 5070 Ti: 896 GB/s ÷ 13.3 GB ≈ 67 tok/s; measured 50.8, about 76% of the bound (Fractal 1.3). After
+speed on the 5070 Ti: a plain token does not read the token-embedding table (one 546 MB table, one row looked up) or
+the drafting (MTP) layer (351 MB), so it reads 14,241,849,344 − 546,304,000 − 351,008,768 = 13.34 GB, and
+896 GB/s ÷ 13.34 GB ≈ 67.1 tok/s; measured 50.8, about 76% of the bound (Fractal 1.3; tensor sizes read from the GGUF
+header, 29 Nov 2026). Dividing by the whole file gives a looser 896 ÷ 14.24 ≈ 62.9 tok/s (81%). Older text divided by
+"13.3 GB", which is the file in GiB: a units slip that happened to land near the right answer. After
 games, the default batch of 512 needed a compute buffer that left the card "short by 857 MiB"; the model spilled and
 ran at 17 tok/s. A batch of 384 fitted and gave 44.5 (Fractal 3.7).
 
@@ -616,7 +620,8 @@ spends most time are handed to the model as a short packet. The algorithm walks 
 3. Iterate r ← (1 − d)·p + d·Wᵀ·r. At each step the walker follows a link with probability d, or with probability
    1 − d (the *restart probability*) jumps back to a seed. The fixed point r is the personalised PageRank.
 4. Each iteration shrinks the remaining error by a factor d; after 20 iterations at d = 0.85 it is below 0.85²⁰ ≈ 0.04
-   of where it started.
+   of where it started. The live Mind restarts with probability 0.35, so d = 0.65 and 20 iterations leave
+   0.65²⁰ ≈ 1.8 × 10⁻⁴ (`memory-mind\src\mind.rs`, checked 29 Nov 2026).
 5. Hand the top-ranked notes, of the allowed types, to the model as the packet.
 6. Hubs matter: a node with many links collects mass from all of them. Cap the links per node, and keep hub types out
    of what can be walked or returned.
@@ -624,7 +629,8 @@ spends most time are handed to the model as a short packet. The algorithm walks 
 *Worked example.* Three notes: a fact A that matches the query, the chat C it came from, and a second fact B from the
 same chat. Links A–C and B–C, so C passes half its weight to A and half to B. Seeds p = (1, 0, 0). With d = 0.85 the
 fixed point is A 0.35, **C 0.46**, B 0.20: the chat outranks the fact you asked about. With a restart probability of
-0.5 (d = 0.5) it is **A 0.58**, C 0.33, B 0.08. This is what the recall exam found on the real map: "the walk buries
+0.5 (d = 0.5) it is **A 0.58**, C 0.33, B 0.08; at the live setting (restart 0.35, d = 0.65) it is A 0.48, C 0.39,
+B 0.13, so in this toy the fact wins narrowly. This is what the recall exam found on the real map: "the walk buries
 the exact note", because the SSBU chat has 142 links (Fractal 3.30).
 
 **Why it matters / when it fails.**
@@ -668,7 +674,8 @@ replaying the day into long-term memory during sleep.
 2. *Consolidate*: a model proposes lessons from each chat. Each must pass filters before it is kept:
    - grounded: grounding = |stems(lesson) ∩ stems(chat)| / |stems(lesson)| ≥ 0.6, so most of its content words
      appear in the source;
-   - new: word overlap with existing entries below 0.7;
+   - new: word overlap with existing entries below 0.6 (`KNOWN = 0.6` in `learn\src\sleep.rs`; earlier text said
+     0.7, corrected 29 Nov 2026);
    - not secret and not sensitive (regular-expression filters).
 3. *Dream*: self-practice on the day's topics, kept only when independently verified (see *Solve, check, repair with
    a compiler*).
@@ -1019,8 +1026,9 @@ conversation to feel live.
 5. Humans leave about 200 ms between turns; anything over a few seconds reads as the system being stuck.
 
 *Worked example (ours).* Chatterbox Turbo on the CPU (Odysseus 3.14): load 0.6 s, reading the reference clip 4.2 s *on
-every run*, then 3.2 s for "Listen to me." (1 s of speech): RTF about 1.5, so it cannot stream at all. On the card, kept
-loaded with the reference cached, whole lines took **0.49 to 1.01 s** and short phrases 0.16 to 0.20 s (Odysseus
+every run*, then 3.2 s for "Listen to me." (1 s of speech, RTF 3.2) and 5.2 s for a 3.5 s line (RTF 5.2 ÷ 3.5 ≈ 1.5,
+the record's "0.67x real time", since 1 ÷ 1.5 ≈ 0.67): RTF above 1, so it cannot stream at all. On the card, kept
+loaded with the reference cached, whole lines took **0.49 to 1.01 s** and short phrases 0.19 to 0.20 s (Odysseus
 3.15). Pocket TTS kept loaded on the CPU made each whole line in **0.41 to 0.74 s** against Chatterbox's 9.2 to 14.6 s
 (Fractal 3.76); streamed, first sound came in 0.08 to 0.10 s. A small Piper voice runs at RTF 0.035 on two threads
 (Ruby 3.4).
@@ -1229,3 +1237,119 @@ and A. Lippman-Hand, *If nothing goes wrong, is everything all right?*, JAMA 249
 
 **Try it.** *How many matches make it safe?* Move the number of checks and see the rule-of-three bound on the
 disagreement rate fall.
+
+---
+
+## Looped transformers (recurrent depth)
+
+**What it is.** A transformer that stores some of its layers once and runs them several times for each token. The
+hidden state that leaves one pass is the input to the next. You pay memory for the stored layers and compute for
+every pass. It is the opposite trade to *Mixture of experts and routers*: an MoE stores many weights and reads few,
+while a loop stores few weights and reads them again and again.
+
+**How it works.**
+1. Split the decoder into three parts: a prelude (layers before the loop), a core (the layers that repeat) and a coda
+   (layers after it). Either end may be empty; Nanbeige 4.2 and Ouro loop their whole stack.
+2. Run the prelude once to get h₀. Then run the core T times: hₜ = Core(hₜ₋₁), sometimes with the prelude's output
+   added back each time (Dory) or a gated message from the previous pass (Inkling 2 Mini). Run the coda once.
+3. Depth per token = prelude + core × T + coda (the gallery's formula). Stored layers = prelude + core + coda.
+4. To keep the scale stable across passes, models gate how much each pass writes back. GLM-5.4 uses a gate per pass:
+   h ← h + gₜ·Δ. Its first pass writes small updates and its second writes full ones.
+5. **Depth can be fixed or learned.** Universal Transformers and Ouro learn when to stop. Ouro scores the state after
+   each pass, λₜ = σ(Gate(hₜ)), and stops at the first pass where the running exit probability passes a threshold q.
+   Nanbeige, Dory, Inkling 2 Mini and GLM-5.4 run a fixed number of passes. Dory's can be set at load time (1 to 4).
+6. **The KV cache.** Each pass makes its own keys and values unless the design shares them. That gives one cache per
+   pass, so a T-pass loop multiplies the cache by up to T. Ways round it:
+   - keep only the last pass's cache while writing (Ouro, Dory);
+   - let the later pass reuse the first pass's cache plus a short window of its own (GLM-5.4).
+
+*Worked example (from the sources; our arithmetic).* Inkling 2 Mini stores 24 layers and runs layers 7–18 three
+times: 6 + 12 × 3 + 6 = 48 layer applications. Its maker gives 3.4B unique active parameters but 5.4B "effective
+active parameters per token", about 1.0B more per extra pass. Speed is bytes read per token (see *Quantisation and
+the VRAM budget*). So it writes like a 5.4B-active MoE while its file holds 24 layers. Ouro-2.6B keeps 1.5 MiB of
+bf16 cache per token across its 4 passes (the gallery's figure). At 32,768 tokens that is 48 GiB. Keeping only the
+last pass's cache while writing cut that 4.00×, at a cost of 0.07 points on GSM8K and 2.0 on MATH-500 (Ouro's
+Table 14).
+
+**Why it matters / when it fails.**
+- It buys depth, not knowledge. Ouro measured about 2 bits of stored knowledge per parameter, looped or not; the
+  gain is in using what is stored.
+- It does not make writing faster. On a home card every pass reads its weights again.
+- Returns fall quickly. Nanbeige found more than two passes gave "only marginal additional improvement", and Dory's
+  card puts most of its gain in the second loop. Ouro trained 4 steps; deeper is extrapolation.
+- Prompt reading may need every pass's cache. Sharing Ouro's cache there cost ">10 points on GSM8K".
+- Runtimes must know the loop. A GGUF that stores the weights once needs code that runs them T times. llama.cpp
+  builds older than b12611 gave wrong output on Inkling 2 Mini's later passes.
+- The makers disagree on whether converting a trained model into a loop works (Z.ai: yes, it converted GLM-5) or
+  falls short of training looped from scratch (Nanbeige).
+
+**Where it came from.** M. Dehghani, S. Gouws, O. Vinyals, J. Uszkoreit, Ł. Kaiser, *Universal Transformers*, arXiv
+1807.03819 (2018) *(References, B)*; J. Geiping et al., *Scaling up Test-Time Compute with Latent Reasoning: A
+Recurrent Depth Approach*, arXiv 2502.05171 (2025) *(References, S)*; S. Bae et al., *Mixture-of-Recursions*, arXiv
+2507.10524 (2025) *(References, B)*; R.-J. Zhu et al., *Scaling Latent Reasoning via Looped Language Models* (Ouro),
+arXiv 2510.25741 (2025) *(References, R)*. Raschka's gallery page *Looped Transformer* gathers the five released
+models *(References, R)*.
+
+**Where we used it.**
+- AI academia 01 section 15: the five looped models read on 28 Nov 2026; not run here. Inkling 2 Mini is queued
+  behind two llama.cpp bugs.
+
+**Try it.** No Study hub lesson yet. A lesson would let you set prelude, core, coda and passes and watch file size,
+bytes read per token and KV cache move apart.
+
+---
+
+## A harness optimiser with a memory of what was tried
+
+**What it is.** A loop in which one model improves the harness around another model: its prompts, rules, tools and
+flow. It keeps a written record of every change it tried, why, what it expected and what happened. The record is
+read again before the next proposal. It differs from *Lessons and playbooks in the prompt*: there the text is what
+the agent reads, while here the record is what the *editor* reads.
+
+**How it works.**
+1. **Round t.** The proposer reads the harness Hₜ, the failures Fₜ and the record Mₜ, and writes candidates
+   Cₜ = P(Hₜ, Fₜ, Mₜ).
+2. **Judging.** The candidates run on the tasks the loop may see (the evolve set). A selector keeps one or none:
+   Hₜ₊₁ = S(Hₜ, Fₜ, Cₜ, results, Mₜ). Tasks it may never see (held out) only measure.
+3. **One record entry,** grouped under a root cause such as "stops before the task is done":
+   - the edit and its reason;
+   - the tasks it was *predicted* to fix, written before the run, and which it really fixed or missed;
+   - where it was tried: benchmark, model and round.
+4. **Why the record helps.**
+   - The proposer does not redraw an idea that already failed.
+   - It can tell an inherited fix from its own.
+   - When the benchmark or model changes, it revises a fix instead of starting over.
+   - A root cause alone is not enough; the edits and outcomes have to come with it.
+5. **Prediction as a check.** A change that "wins" without fixing the tasks it named has won for some other reason,
+   possibly noise or a grader quirk.
+
+*Worked example (from the source).* In Yu et al. (2026), ten pairs of coding runs started from the same improved
+harness. The runs with the record ended at a mean of 21.70 on Terminal-Bench 4, against 19.33 without it: +2.36,
+95% CI 1.05 to 3.68, 9 of 10 pairs won. A record of root causes alone helped in some settings and hurt in others
+(from 1.82 points below the plain harness to 2.40 above). Ours: Odysseus's workshop saves every try but does not yet
+show them to its proposer (AI academia 06 section 18).
+
+**Why it matters / when it fails.**
+- The judge matters more than the memory. A selector that reads noisy scores keeps lucky changes; a paired test with
+  a bar set in advance does not (*Paired comparison and the sign test*).
+- The record grows. Read whole, it fills a small model's context; summarised, it can lose the evidence that made it
+  useful.
+- It carries old beliefs into a new setting. On the strongest model tested, continuing lost 0.8 points to a fresh
+  start.
+- The editor must be good enough. A 27B's self-written rules fixed single tasks but not new ones (AI academia 03
+  section 4).
+- An editor that optimises a score can learn the grader instead of the task; held-out tasks must stay out of its
+  sight.
+
+**Where it came from.** L. Agrawal et al., *GEPA*, arXiv 2507.19457 (reflection on traces to evolve prompts); Xu et
+al., *Harness²*, arXiv 2610.14224 (an `EXPERIENCE.md` of contrasts); Xia et al., *RRSI*, arXiv 2609.24972 (a history
+that includes rejected edits); X. Yu et al., *Self-Improvement Memory Enables Continual Recursive Self-Improvement*,
+arXiv 2611.18856 (the record by root cause, predictions, carried across benchmarks and models) *(all References)*.
+
+**Where we used it.**
+- Odysseus 3.9: the workshop records every try (`trials.jsonl`) and blocks a habit it already has, but the proposer
+  is not shown past tries. Not run live.
+- AI academia 06 section 18: the SIM paper read and set against the workshop; not measured here.
+
+**Try it.** No Study hub lesson yet. A lesson would replay a loop with and without the record and show repeated
+proposals disappear.

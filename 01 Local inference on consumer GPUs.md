@@ -722,3 +722,207 @@ choice. A 3-4B-active MoE is a fast side model: Odysseus's role, or a "quick ans
 
 **The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden)
 
+
+
+## 14. Free card memory decides the speed settings (read 27 Nov 2026; measured here before the restart, the rest queued)
+
+**What we saw.** With the monitor moved to the processor's AMD chip (26 Nov), Fractal's model still loaded 505 MiB
+short of the RTX 5070 Ti, and the RTX showed 271 MB of *shared* memory: memory the driver keeps in system RAM. Task
+Manager counted 6.8 GB for the desktop compositor (dwm.exe) on the RTX.
+
+**What the night's reading says** (sources in References, "Night research pass, 27 Nov"):
+- **Windows only re-decides which GPU drives the desktop at power-on**, when a driver is installed, or when an
+  adapter is switched on or off. Moving a cable while running is none of these, so a full restart is the documented
+  fix. Apps that started on the RTX keep it; Electron apps (Claude desktop) and browsers may ignore the per-app
+  "Power saving" choice and need their own hardware acceleration turned off.
+- **dwm.exe's 6.8 GB is an over-count.** Task Manager counts a shared surface once for every process using it; the
+  per-adapter total (or nvidia-smi) is the real figure.
+- **A spill is silent and costly.** When the card is full, the Windows driver moves the overflow into shared system
+  RAM instead of failing; others measured decode falling 2 to 5 times (one 3080 Ti: 56 to 14 tokens/s). NVIDIA's
+  "CUDA - Sysmem Fallback Policy: Prefer No Sysmem Fallback" for llama-server makes a bad fit fail loudly instead.
+  The number to watch is shared memory with the model server running minus with it stopped (frames passed to the AMD
+  chip use some shared memory by themselves).
+- **llama.cpp's fit** keeps a margin (default 1,024 MiB; ours is 512) and moves what doesn't fit to the CPU.
+- **Draft length (MTP).** On a single consumer card others find 2 or 3 tokens ahead best for Qwen3.8-27B (RTX 5090,
+  Q4_K_M: 73.6 tokens/s with none, 104.8 at 1 ahead, 125.5 at 2, 133.6 at 3, 119.5 at 4; at q4_0 KV, 2 and 3 tie).
+  Each level ahead costs memory: about 150 MB more per level, and 1 + n copies of the recurrent state per slot (about
+  600 MiB at 3 ahead). That is why 2 ahead was *slower* here at 36K on 7 Nov (section 5): on a nearly full card the
+  extra copies spill. The confidence cut-off (p-min 0.75, ours) cost about 14% on a 5090, and the n-gram guesser adds
+  nothing on prompts it hasn't seen (0.97x), while repeated prompts flatter it up to 9x.
+- **Several answers at once.** Drafting across slots works but is "highly suboptimal" upstream, and its gain is gone
+  by about 4 streams; plain batching on one 16 GB card scaled 31.9, 53.9, 62.9 tokens/s at 1, 2, 4 streams (a dense
+  27B on an RX 6900 XT). Each slot gets context / slots unless the KV cache is unified.
+
+**What changed here because of it.** The queued sweep (Fractal academia 3.106) now has a plain no-drafting
+baseline, 1 to 4 ahead with her settings, 2 and 3 ahead with the guessing layer alone and no cut-off, one arm that
+separates the cut-off from the n-gram guesser, 3 ahead at 24K as the spill control, two passes in opposite order, and
+dedicated and shared memory logged after every load. The slot test runs 1, 2 and 4 slots with and without drafting.
+
+**How we know.**
+- Our numbers: Fractal academia 3.104 (505 MiB short at the 20:28 reload; 15,376 of 16,303 MiB); the 271 MB shared
+  reading on 27 Nov at 01:50 from Windows' `GPU Adapter Memory` counters; section 5 for the 7 Nov MTP table.
+- Others' numbers: the night research report and its sources (Microsoft Learn on hybrid systems, the DirectX blog on
+  Task Manager, KGP Talkie's Qwen 3.8 sweep, llama.cpp PR #23269 and issues #23184 and #30276, janhq/jan PR #9186,
+  dev.to/pastgengamer, NVIDIA forums). Not measured here yet.
+
+**Proof.**
+- Report: `Fractal\reports\Night research for Lattice leads.md`; notes `Fractal\research_notes\Night research for Lattice leads\inference_speed.md` and `windows_vram.md`
+- The sweep: `Fractal\runtime\leads\leads.ini`, `Fractal\runtime\leads\run_leads.sh`; after the restart `Fractal\runtime\desktop-move\after-restart.sh`
+
+**The idea behind it:** [Speculative decoding](https://derwina-code.github.io/ai-academia/Study%20hub.html#spec), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram)
+
+
+
+## 15. Looped transformers: more depth from the same weights (read 28 Nov 2026; not measured here)
+
+**In short:** five models in Sebastian Raschka's *LLM Architecture Gallery* now run a block of their own layers more
+than once for every token: Ouro-Thinking 2.6B, Nanbeige 4.2 3B, Dory1.0 4B, Inkling 2 Mini and GLM-5.4. Looping
+saves memory for weights. It does not save reading time: every pass reads the looped layers again, so a looped model
+writes at about the speed of its unrolled size. Unless the model shares it, every pass also keeps its own KV cache.
+For us there is nothing to adopt yet. The one candidate is Inkling 2 Mini. Its maker's table puts it level with our
+Qwen3.8-27B. Our llama.cpp build cannot load it, and current llama.cpp still has open bugs with it.
+
+**How we heard of it.** The user sent a link on 28 Nov 2026 to Raschka's post on X (25 Nov 2026): "With yesterday's
+GLM-5.4 release, there are 5 looped transformers in my LLM Architecture Gallery now. I see a trend :)". X refused
+the request here, so the post itself was not opened. The gallery dates GLM-5.4 to 23 Nov 2026.
+
+**What "looped" means** (the gallery's *Looped Transformer* page; the papers below):
+- Some layers are stored once and applied several times. The hidden state that leaves one pass is the input to the
+  next. Other names for it are "recurrent depth" and "looped depth sharing".
+- The gallery counts the depth a token goes through like this:
+  `layer applications = layers before the loop + (layers in the loop × passes) + layers after the loop`.
+- The weights do not grow with the passes. The compute does, and so may the activation memory and KV cache,
+  "depending on the implementation" (the gallery).
+- The line of work, as the gallery and the papers give it:
+  - Universal Transformers (2018) shared weights across depth and let each token position stop on its own.
+  - Recurrent Depth (Geiping et al., Feb 2025) trained a 3.5B model on 800B tokens. It runs one block to any depth
+    at test time and claims "a computation load equivalent to 50 billion parameters" on reasoning benchmarks.
+  - Mixture-of-Recursions (2025) gives each token its own depth through a router.
+  - Ouro (ByteDance, Oct 2025) pre-trains looped models at scale with a learned exit.
+
+**The five** (the gallery's model cards, each checked against the maker's page where one loaded):
+
+| Model | Maker, date | Stored size | What loops | Layer applications per token | Depth | Training | Licence |
+|---|---|---|---|---|---|---|---|
+| Ouro-Thinking 2.6B | ByteDance, 29 Oct 2025 | 2.6B, dense | the whole 48-layer stack, 4 passes | 192 | a learned exit gate in the paper; the released code runs all 4 passes, then picks | about 7.7T tokens looped from the start; reasoning SFT on about 8.3M examples | Apache 2.0 |
+| Nanbeige 4.2 3B | BOSS Zhipin (Nanbeige LLM Lab), 21 Jul 2026 | 4B total, 3B without embeddings, dense | the whole 22-layer stack, 2 passes | 44 | fixed | 28T tokens looped from the start; SFT, RLHF, RLVR | Apache 2.0 |
+| Dory1.0 4B | NVIDIA, 16 Oct 2026 | 4B, dense | a 20-block core between 8 input and 8 output blocks, 2 passes by default; the input is added back before each pass | 56 | set when loading: 1 to 4 loops | 6T tokens + 300B for long context; SFT, then GRPO | OpenMDW 1.1 |
+| Inkling 2 Mini | Thinking Machines Lab, 20 Nov 2026 | 26.4B MoE, 3.4B unique active | layers 7–18, 3 passes; a gated message passes from one pass to the next | 48 (5.4B weights used per token) | fixed; a research variant trained with 1 to 5 passes is also out | experts pruned from 384 to 128, then 1T tokens distilled from a larger Inkling; SFT, RL on 2.2T tokens, on-policy distillation | Apache 2.0 (the gallery; the maker's release page names none) |
+| GLM-5.4 | Z.ai, 23 Nov 2026 | ~750B MoE | layers 27–54, 2 passes | 106 | fixed; "adaptive compute" is named as future work | the pre-trained GLM-5 base converted by continued training; tokens not reported | "Not announced"; no open weights (GLM Coding Plan only; the API follows "the security assessment") |
+
+**What the makers claim** (status C: their numbers, not checked by us):
+- **Ouro** (paper): the 1.4B and 2.6B models "match the performance of SOTA LLMs up to 12B parameters". Ouro-2.6B
+  scores 90.85 on MATH500 against 62.30 for Qwen3-8B, but 74.60 on MMLU against Qwen3-8B's 76.63. Looped or not, the
+  models store about 2 bits of knowledge per parameter. The authors say loops help with *using* knowledge, not
+  storing more of it.
+- **Nanbeige 4.2** (report, section 2.1): two passes gave "the most favorable trade-off" and retain "approximately
+  75% of the token efficiency" of a standard transformer. More passes gave "only marginal additional improvement"
+  but slowed training and made it less stable. Training looped from scratch "performs significantly better" than
+  converting a standard model. Its README gives SWE-Bench Verified 63.6 against 53.1 for Qwen3.5-9B.
+- **Dory1.0** (model card): SWE-bench Verified 50.3, 59.5 and 61.8 at 1, 2 and 4 loops. Most of the gain comes from
+  the second loop, so two loops are the default. More loops "reduce generated output tokens"; the card asks users to
+  measure end-to-end latency themselves.
+- **Inkling 2 Mini** (release and model card): it scores 20.1 on the Artificial Analysis Index v5.0, the same as
+  Qwen3.8-27B in the maker's table. SWE-bench Verified is 79.2% against 77.8%, but it trails on Terminal Bench v2.1
+  (71.6% against 73.0%). Looping the middle layers beat looping the last layers on 27 of 28 evaluations.
+- **GLM-5.4** (Z.ai's overview): "comparable to 2T-3T parameter models". A 30B looped model, with the same parameter
+  count and "only ~10% more total training compute", showed gains over the unlooped one. Output length fell 10–14% on
+  GPQA-Diamond and MMLU-Pro. Its known weakness is "overly long 'marathon thinking' loops".
+- **The makers disagree on one point.** Nanbeige found training looped from scratch better than converting an
+  existing model. Z.ai says looped models trained from scratch "still lag behind unshared models under the same
+  pre-training compute budget", so it converted GLM-5 instead. Their scales differ (3B against 750B), and neither
+  claim is settled.
+
+**What it means for this PC** (5070 Ti 16 GB, 31 GB RAM with 64 GB planned; our arithmetic from the sources, nothing
+run here):
+- **Fitting a stronger model in 16 GB.** This is the real gain. Weight memory follows the *stored* layers, so a lab
+  can put more depth into the same file. Inkling 2 Mini stores 24 layers and runs 48.
+  - Unsloth's files for it: UD-Q3_K_XL 13.63 GB, UD-IQ4_XS 15.73 GB, UD-Q4_K_XL 17.63 GB. Against their 8-bit
+    file they keep the same top token 96.3%, 97.7% and 98.0% of the time.
+  - So only a 3-bit file could sit wholly on the card, beside a KV cache and a compute buffer. The 4-bit files would
+    need some experts in RAM, as with the MoE models in section 13. The 64 GB upgrade makes that easier.
+  - The maker recommends "32GB or more of VRAM" for its own ~20 GB checkpoint.
+  - The limit, from Ouro's paper: loops do not add stored knowledge (about 2 bits per parameter either way). A small
+    looped model may reason like a bigger one, but it does not know more APIs or facts.
+- **Speed per token.** Section 1's rule still holds: speed is the bytes read per token. Each pass reads the looped
+  layers' weights again, so a looped model writes like its unrolled size, not its stored size.
+  - Inkling 2 Mini reads about 5.4B weights per token, not 3.4B.
+  - Ouro-2.6B at 4 passes reads its 48 layers four times.
+  - Looping gives a small file, not a fast one.
+  - Others measured Inkling-2-Mini UD-Q4_K_XL at 102.54 to 104.59 tokens/s on one RTX 5090 (llama.cpp PR #33058).
+    That card has far more bandwidth than ours, so expect less here.
+  - The claim that loops shorten answers (GLM-5.4: 10–14% fewer output tokens; Dory: fewer tokens) could win back
+    part of the cost per *answer*. That is unmeasured.
+- **KV cache.** Unless the model shares it, every pass keeps its own cache.
+  - The gallery's figures per token, in bf16: Ouro 1.5 MiB, Dory 224 KiB, Inkling 2 Mini 192 KiB, Nanbeige 176 KiB,
+    GLM-5.4 93 KiB (estimated).
+  - Ouro at a 32K context would need 1.5 MiB × 32,768 = 48 GiB, three times this card (our arithmetic).
+  - Sharing helps, but each model does it differently:
+    - **Ouro's paper:** keeping only the last pass's cache while writing cut memory 4.00×. GSM8K went from 78.92 to
+      78.85 and MATH-500 from 82.40 to 80.40. Reading the prompt still needs all four caches; sharing there cost
+      ">10 points on GSM8K".
+    - **Dory:** its "last-loop" caching keeps the cache at one loop's size.
+    - **GLM-5.4:** the second pass reuses the first pass's sparse cache and adds only a 128-token window of its own.
+      So "an extra loop only costs one sliding window of KV cache".
+    - **Nanbeige:** sharing "reduces the KV-cache by half" but gave smaller gains, so it keeps a full cache per pass.
+  - llama.cpp keeps a separate cache for every pass for both Nanbeige (PR #25994, "separate KV slots") and Inkling 2
+    ("every visit keeps its own KV cache").
+- **Does llama.cpp run them?** Checked on 28 Nov 2026 against llama.cpp master's architecture list, the PRs and our
+  own build.
+  - Our build is 0.7.0-dev, build 11946, commit 8ca4060b7, dated 28 Oct 2026. Its library knows `nanbeige`, but not
+    `inkling2`, `inkling2_loop`, Ouro or Dory.
+  - **Nanbeige 4.2:** merged upstream on 27 Jul 2026 (PR #25994), with weights shared and quantised KV not tested in
+    review. Our build should load it; not tried. Its README still points to the authors' own fork.
+  - **Inkling 2 Mini:** in mainline as `inkling2_loop` (PR #32694). Unsloth's mainline files need build b12611 or
+    later. Older builds lose the expert scales on passes 2 and 3 and give perplexity "about 130 instead of 7.65".
+    Two bugs were open on 27 Nov:
+    - #32910: a prompt compute buffer of about 7.1–7.8 GB on CUDA whatever `-ngl` is. Others traced it to copies of
+      the looped weights; a patch is proposed but not merged.
+    - #32778: prompts over about 96 tokens give all-'?' output on Windows CUDA (b12619). `--no-op-offload` is a
+      user's workaround.
+    - PR #33058, to split looped models by the layers that hold weights, is open.
+  - **Ouro:** PR #29823 has been open since 1 Oct 2026; not merged.
+  - **Dory1.0:** PR #30306 is open. NVIDIA's card points to a build pinned to that PR (`dory.num_loops` sets the
+    loops).
+  - **GLM-5.4:** no open weights, so nothing to run.
+- **Volta.** Nothing changes. The same rule holds there: memory follows stored weights, speed follows weights read.
+  GLM-5.4's size class is out of reach in any case.
+
+**Verdict.** Looping is a way for labs to get more depth from each stored byte. On our card it shrinks the file but
+not the reading time per token. It also multiplies the KV cache, unless the model is built to share it. Nothing to
+adopt now.
+
+**Worth trying here, in order:**
+1. Inkling 2 Mini against the 27B, on the hard general exam and paired, as in section 13. Only once llama.cpp fixes
+   #32910 and #32778 and our build is past b12611. A download.
+2. Nanbeige 4.2 3B as a small side helper, since our build already knows it. It is not a replacement for Fractal.
+   A download.
+
+**How we know.**
+- The five models, their layers, passes, KV per token, training and licences: "Raschka, *LLM Architecture Gallery*,
+  its model cards and its *Looped Transformer* page" (status R), read 28 Nov 2026.
+- Ouro: "Zhu et al., *Scaling Latent Reasoning via Looped Language Models*, arXiv 2510.25741" (abstract, Tables 7–8
+  and 14, section 6.1 read; R).
+- Recurrent Depth: "Geiping et al., arXiv 2502.05171" (abstract only; S).
+- GLM-5.4: "Z.ai, *GLM-5.4* overview, docs.z.ai" (R; its numbers C). Z.ai's blog page did not load here.
+- Nanbeige 4.2: "arXiv 2607.22083, section 2.1" and its Hugging Face README (R; numbers C).
+- Dory1.0: NVIDIA's model card (R; numbers C).
+- Inkling 2 Mini: Thinking Machines Lab's release page and model card; Unsloth's GGUF README and its Mainline_Support
+  README (R; numbers C).
+- llama.cpp: `src/llama-arch.cpp` on master; PRs #25994, #32217, #32694, #32695, #33058, #29823 and #30306; issues
+  #32910 and #32778 (R, 28 Nov 2026). Their states will change; check before acting.
+- Our build's version and the architecture names in its library: checked here on 28 Nov 2026.
+- Not verified:
+  - the X post itself (X refused the request);
+  - Z.ai's blog page;
+  - the 2018 Universal Transformers and Mixture-of-Recursions papers (cited through the gallery, not read);
+  - NVIDIA's table comparing Dory with other models (the layout came out garbled).
+  - None of the speed or quality figures above was measured here.
+
+**Proof.**
+- Nothing built or measured; reading only.
+- Check it yourself, in Fractal's llama.cpp folder: `llama-server.exe --version` (build 11946) and
+  `findstr /m /c:"nanbeige" llama.dll` (prints `llama.dll`), then `findstr /m /c:"inkling2" llama.dll` (prints
+  nothing).
+
+**The idea behind it:** [Looped transformers](13%20Techniques%2C%20explained.md#looped-transformers-recurrent-depth), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram), [The KV cache](https://derwina-code.github.io/ai-academia/Study%20hub.html#kv), [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)

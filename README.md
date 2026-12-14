@@ -10,7 +10,8 @@
 ## For reviewers
 
 - **What this is.** The cross-project record behind Project Lattice, a family of personal AIs I design and direct on
-  my own hardware: a PC with one 16 GB GPU, a phone, and a second machine for heavy jobs.
+  my own hardware: a PC with one 16 GB GPU, a phone, a GPU server for heavy jobs, and a mini PC that works in the
+  background.
 - **How it was written.** The systems and these records were built with AI coding agents working under my direction.
   "The user" in the text is me. The rule I set is the same throughout: no change is kept until a test shows it helps,
   and every section ends with how it was done, the proof, and the idea behind it
@@ -27,6 +28,18 @@
   [Lattice bridge](Lattice%20bridge%20-%20a%20private%20door%20to%20local%20AIs%2C%20with%20a%20post-quantum%20lock.md)
   is a project write-up: a Rust MCP server that lets an outside AI tool ask the local models without being able to
   touch the PC, with an optional post-quantum TLS mode (30 of 30 tests; about 0.8 ms added per connection).
+- **New since 9 Dec (updated 14 Dec 2026).**
+  [Quartz](Quartz%20-%20an%20always-on%20AI%20worker%20on%20a%20mini%20PC%27s%20built-in%20graphics.md) is a project
+  write-up: a 20B model running all day on a mini PC's built-in graphics, the memory setting that made long work 2.8×
+  faster, a tool-call crash traced to the model's dropped reasoning, and its exam scores beside the main model's.
+  Folder guides for the coding agent were measured before being turned on: the same 11 tasks, three runs each way,
+  33 of 33 passed against 32 of 33, with 15% fewer tool calls (sign test p = 0.07: a lean, not proof).
+  A local "pick, don't write" classifier on the processor sorted 49 of 50 research questions by type, where the old
+  rules decided only 20 of them (the idea is in [12, section 12](12%20Experts%2C%20routers%20and%20hardware%20tiers.md)).
+  GrindPilot's paper has a new Appendix C on its Rust rebuild, and
+  [08, section 3.1](08%20Vision%2C%20OCR%20and%20media.md) records what a 2B vision model could and could not do as a
+  button finder. About twenty other new sections are reading notes. Their headings say "read, not run here": they are
+  leads, not results.
 - **What you can check here.** The `proof/` folder holds the result files behind the headline numbers, at the same
   paths the records cite:
 
@@ -39,9 +52,12 @@
   | Phone model: 31% → 93.7% on its exam (53 questions, asked 3 times each) | `Fractal/runtime/experiments/2026-11-09/ruby_brain/results/`; the exam is `spec.py` and the marker is `evalphone.py`, one folder up. [What was tested, in plain words](proof/Fractal/runtime/experiments/2026-11-09/ruby_brain/README.md) | `summary.overall` in `base-app08.json` (0.308) and `ruby-v4b-short.json` (0.937). 31% is the stock model with the app's old prompt, which could not ask for actions; the same stock model with a long prompt scores 0.478 (`base-long.json`) |
   | Next-Concept Modeling reproduction: ROUGE-L 27.93 on XSum | `NCM lab/eval/xsum/scores.txt` | the R-L column |
   | Harness fault, not a weak model: 3 to 7 of every 10 tasks ended on a server error; after the fix, 0 or 1 | `Fractal/exam-kit/results/loop/` (first runs) and `loop2/` (after the fix) | in each `.jsonl`, count the lines whose `"error"` is not empty: 3, 7, 5, 6, 6, 7 in `loop/`; 0 or 1 in every 10-task file in `loop2/` |
+  | Quartz, a 20B model on built-in graphics: hard exam 10 of 26 (main model 21); Rust exam 132 of 156, and 137 with the compiler loop (main model 142) | `Fractal/exam-kit/results/general-hard/q0h.jsonl` and `h0.jsonl`; `Fractal/exam-kit/results/r0Q-quartz.jsonl`, `r1Q-quartz.jsonl` and `r1.jsonl` | hard exam: count `"pass":true`; Rust exam: count `"verdict": "pass"` |
+  | Folder guides for the coding agent: 33 of 33 passed against 32 of 33; tool calls 138 against 162 | `Fractal/exam-kit/results/general/ctx0a.jsonl`, `ctx0b`, `ctx0c` (no guides) and `ctx1a`, `ctx1b`, `ctx1c` (guides) | count `"pass":true` and add up `tool_calls` across the three runs each way |
+  | Pick, don't write: research questions sorted by type on a processor, 49 of 50 with a 4B model, 44 of 50 with a 1.7B | `Fractal/rust/parts/lattice-llm/data/pick/research.json` (the 50 questions) and `results/research-*.json` | `summary.right` in each result file |
 
 - **What is not here.** The records cite many more files by their path on my machine (`Fractal\...`, `Ruby\...`,
-  `Volta\...`, `D:\...`). Those are not published in this repository: the model weights, the code, the full
+  `Emerald\...` (called Volta before 10 Dec 2026), `Quartz\...`, `D:\...`). Those are not published in this repository: the model weights, the code, the full
   experiment folders and anything personal stay local. `view/proof.json` lists every cited file and marks the claims
   that have no file kept.
 
@@ -118,7 +134,7 @@ numbers are written by hand in `view/template.html`, so change them there when a
 
 | Paper | What it covers |
 |---|---|
-| [GrindPilot: an evidence-driven agent that learns to play games from the screen](GrindPilot%20-%20an%20evidence-driven%20agent%20that%20learns%20to%20play%20games%20from%20the%20screen.md) | GrindPilot's own working paper (10 Nov 2026): learning from watching, knowledge as evidence, the general brain, the exam, 40 real-game failures. The topic files above quote its lessons |
+| [GrindPilot: an evidence-driven agent that learns to play games from the screen](GrindPilot%20-%20an%20evidence-driven%20agent%20that%20learns%20to%20play%20games%20from%20the%20screen.md) | GrindPilot's own working paper (10 Nov 2026): learning from watching, knowledge as evidence, the general brain, the exam, 40 real-game failures. Appendix C (13 Dec 2026) adds chapters 15–29; the full record is the project's `docs\ACADEMIA.md`. The topic files above quote its lessons |
 
 **Status words used throughout:**
 - **Measured:** we ran it and have numbers, with the setup stated.

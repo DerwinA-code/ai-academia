@@ -637,3 +637,25 @@ The project's own documentation (its "documentary", chapters 01–14) records ea
 architecture, the brain design and the exchange with Fractal, the safety model, the exam, both test games, and
 autoplay. This paper condenses it for a general AI audience. Personal and account details are deliberately left
 out.
+
+## Appendix C. After the paper (11 Nov – 13 Dec 2026)
+
+*Added 13 Dec 2026.* The paper stops at chapter 14. The project's own record, `D:\Games\HoYoPlay\games\Grind Pilot\docs\ACADEMIA.md`,
+now holds every stage (sections 3.1–3.32), each with how it was done and its proof. In short:
+
+| Stage | Result | Status |
+|---|---|---|
+| Offline by design (ch. 15) | The internet gate: offline unless the player allows each read | Adopted |
+| A fast second reader (ch. 16) | Windows OCR as a confirm-only reader: a confirmed look 35× faster at the same accuracy | Adopted (Python only) |
+| Ready for any game (ch. 17) | Save lists, covered-window checks, evidence counted per game day | Adopted |
+| The Rust rebuild (ch. 18–20) | The whole agent rewritten in Rust and checked against Python's answers: OCR 260 of 261 texts, screens 32 of 32, buttons 1,404 of 1,404, the spending guard 147 of 147. A 1.7B model decides in about 2.4 s on a CPU | Built; not yet run long on a real game or on a Steam Deck |
+| Community knowledge as data (ch. 21–22) | MaaFramework, March7th, OneDragon and ALAS/SRC screen maps imported as data, behind the guard | Adopted |
+| Teaching less (ch. 22–26) | Safety layer first, a frontier explorer that can't spend, routines mined from play, skills that notice drift, screen types (5 of 11 typed right, 104 of 105 left alone), guide-to-plan by rules (5 of 5 held out; a 1.7B model invented buttons) | Built; mostly measured on held-out data |
+| A 2B vision model (ch. 27) | Untaught icons from 0 to 15 of 25 at 1.6 s on the GPU; about 1 in 3 accepted icon answers wrong; 15–30 s on a CPU | Opt-in, off by default |
+| What is missing (ch. 28) | A UI detector and learning from video both wait for footage of menus | Parked |
+| What each button does (ch. 29) | An effect table that grades itself against "nothing changes": 94 % against 83 % and 20 % on a simulated game | Built; real-game score unknown |
+
+The disciplines in section 12 held. Three more joined them:
+- **build safety before autonomy;**
+- **count what a model invents, not only what it finds;**
+- **a guard must read what it guards.**

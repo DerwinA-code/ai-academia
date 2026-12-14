@@ -128,3 +128,52 @@ Azaris), Fractal's academia 3.14 and 3.18, GrindPilot's brain write-up, and the 
 
 **The idea behind it:** none of the listed techniques; per-item work goes on the graphics card, per-frame page work stays independent of the item count.
 
+
+## 6. Rune: a native, GPU-drawn UI in Rust that an AI can check by itself (read 9 Dec 2026; not installed)
+
+The owner sent an Instagram reel (ox8erlin, 18 Nov 2026), "useful for project lattice and you". The reel shows
+`github.com/anomalyco/rune` (Anomaly, the team behind opencode). Read from the GitHub page on 9 Dec 2026.
+
+**What it is.** A UI framework written in Rust (97% Rust, MIT licence, about 10,000 stars, 4,881 commits, 22 people) for
+Windows, macOS, Linux, Android, iOS and the web. It has its own renderer on the graphics card (wgpu), its own text,
+layout and spring motion. The key feature for us: **every app can run headless**, so an AI can render a screen to a PNG,
+read the tree of elements on it, and drive it with scripted clicks and typing. Its README tells coding agents to check
+their own work that way. It also has hot reload while editing.
+
+**Limits.** Pre-release: no releases, used by pinning a git revision, with its own patched copies of about ten crates
+(winit, wgpu-hal, naga, accesskit and others). That is a large download of new crates, which Lattice doesn't do without
+the owner's yes (name, source, size). It doesn't take outside pull requests (issues only).
+
+**For Lattice.**
+- Studio, the hub and the phone pages are web pages today (HTML with WebGL views). Fractal can't see them by itself;
+  pictures need headless Edge, and script-drawn pages show blank on Remote Control. A Rune app renders its own PNG and
+  element tree, so Fractal could test its own screens without a browser: the "check your own work" loop the owner wants.
+- It fits the look rules: everything drawn on the card, thin lines, motion.
+- It fits "everything in Rust" better than web pages, and it reaches Android, so one codebase could one day cover the
+  Lattice hub on the PC and on the phone, or Kinetic Atlas.
+- Not a reason to rewrite Studio now. The honest test is small: build one window (the phone hub's look-only Fleet
+  view is a good size) in Rune, compare frames per second, start time, memory and file size against today's web
+  page, and check that Fractal can build and fix it from its own PNGs. Keep it only if it wins.
+
+**How we know.** The reel's frames (read only) and the GitHub README and file list. Nothing downloaded or run.
+
+**Proof.** None yet; reading only.
+
+**The idea behind it:** per-item drawing on the graphics card (section 5); an AI that can see its own output closes the
+agent loop: [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+**Update, 9 Dec 2026: downloaded and measured** (the owner: "Yes, download rune and test it"). The Fleet Overview was
+built in Rune and compared with today's web page on the same data, 5 runs each, medians:
+- **start-up:** 316 ms against 598 ms;
+- **frames per second:** 239 (the screen's limit) against 173;
+- **memory:** 126 MB in one process against 436 MB in seven.
+
+Rune lost on:
+- **processor while animating:** 59 % against 38 % of one core, with the view rebuilt every frame;
+- **size on disk:** a 32.5 MB program against a 0.7 MB page, though the page needs Edge;
+- **build cost:** 2 to 4 minutes, and a 5.3 GB build folder.
+
+The self-check works on this PC: a picture and a list of everything on screen, with no browser. It caught a garbled
+"°" at once. Verdict: Rune is kept as the candidate for native Lattice windows; Studio is not rewritten. Still to try:
+Fractal building a window from its own pictures, and the Android build.
+Full write-up: `Fractal\runtime\experiments\2026-12-09\rune-test\REPORT.md`.

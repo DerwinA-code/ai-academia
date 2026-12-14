@@ -298,3 +298,318 @@ Sources: [Cekura open-source TTS 2026](https://www.cekura.ai/blogs/open-source-t
 
 **The idea behind it:** [Speech synthesis and the latency budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#voice)
 
+
+## 8. GPT Live against Ruby: the gap, and the local road to it (read 9 Dec 2026; nothing measured here yet)
+
+**The owner (9 Dec 2026):** "research into gpt live and see if we can make ruby as good as that. Because that's the
+quality we should be going for."
+
+**In short.**
+- GPT Live is OpenAI's voice model inside ChatGPT Voice. It listens and speaks at the same time, and it hands hard
+  questions to a big text model in the background while it keeps talking.
+- Measured by an outside lab, it starts answering in about **1.1 s**, very steadily, and almost never stops for noise
+  it should ignore.
+- Ruby today is a walkie-talkie: press, speak, wait, hear. Her last end-to-end timing (8 Nov) was **27 s** to first
+  sound. That number is old: the voice has been sped up a lot since, but nobody has timed the whole loop again.
+- About 1 s to first sound, interruptions, and a voice the owner likes **can be matched locally** with pieces that
+  exist today. GPT Live's "brain behind the voice" (GPT-5.5 and later), its noise handling and its many languages
+  **cannot** be matched on one 16 GB card yet.
+- First step: time today's loop (no download), then a short blind listen comparing today's loop with an open
+  full-duplex model on the PC.
+
+### 8.1 What GPT Live is (as of 9 Dec 2026)
+
+**Name and version.** "GPT-Live". It launched in ChatGPT on 8 Jul 2026 as GPT-Live-1 and GPT-Live-1 mini (the free
+tier gets mini). GPT-Live-1.1 and a small "Quip" model followed on 15 Oct 2026. It reached the API on 10 Sep 2026 at
+$0.05 a minute for the voice layer. The older Advanced and Standard voice modes retire on **11 Dec 2026**.
+
+**Words used below.**
+- **Full duplex:** listening and speaking at the same moment, like a phone call. The opposite is **turn-taking**
+  (a walkie-talkie: one side at a time).
+- **Barge-in:** you start talking while the AI is talking, and it stops to listen.
+- **Backchannel:** the small "mhm", "yeah", "got it" a listener makes without taking a turn.
+- **Cascade:** three separate models in a row: speech to text, a text model, then text to speech.
+- **Native speech-to-speech:** one model that takes in sound and puts out sound.
+
+| Quality | What GPT Live does | Status |
+|---|---|---|
+| How it is built | "Full duplex ... a single model that reasons over incoming and outgoing audio together"; it decides "many times per second" whether to speak, listen, pause or call a tool. Search, deep thinking and tools are **handed to a big text model** in the background (GPT-5.5 at launch; GPT-5.6 or GPT-6 Astra since Sep). OpenAI does not say if text is used inside the voice model. The separate turn detector was removed from the audio path. Audio goes over WebRTC; the server side was rewritten from Python to Go. | Maker's description |
+| Time to first sound | OpenAI gives **no latency number**, only "sub-second responsiveness" as the aim. Agora measured it (iPhone 13, Plus account, 9 Jul 2026, 30 tries per test, read off recorded waveforms): about **1.1 s** to its first sound after you stop. Only **205 ms** faster than Advanced Voice at the median, but very steady: the slowest 10 % were only 104 ms slower than the middle, against Advanced Voice's 2,318 ms. | **Measured** (third party; Agora sells voice infrastructure) |
+| Interruption | Barge-in worked 30 of 30 times. It took about **1.4 s** to go quiet, about 0.5 s *slower* than Advanced Voice. Background talk made it stop **0 of 30** times (Advanced 20 of 30). It cut in on a pause once in 60 tries (Advanced 22). It waits if you pause to think. | **Measured** (same test) |
+| Bad network | With 10 % of packets lost on the way up, it slowed by 314 ms (Advanced: 2,448 ms). | **Measured** (same test) |
+| Backchannels | "mhmm", "yeah", "got it" while you talk. | Maker's claim |
+| Voice and emotion | 9 preset voices in ChatGPT, 12 in the API; custom voices only through sales; no copying of real people. "Expressive", style set by the prompt. Since 31 Jul its audio carries an invisible SynthID watermark. People preferred it "strongly" over Advanced Voice in 5–10 minute conversations (no numbers given). | Maker's claim |
+| Camera and screen | **Not in GPT Live.** OpenAI's 10 Nov note: live video and screen sharing stay on Advanced Voice "until GPT-Live has this capability". Photos and files can be sent during a call. | Maker's notes |
+| Memory and tools in a call | Search, memory, files, Projects (from 7 Aug), plugins (from 23 Sep), weather/sport cards; in the API, tools run through the background model. On Full-Duplex-Bench it scores 30 points above GPT-Realtime-2.1. | Maker's claim |
+| Languages | "Optimized for some of the most popular ChatGPT languages"; others may sound accented. 1.1 added voices for French, German, Hindi, Japanese, Korean and Mexican Spanish. No count is published. | Maker's claim |
+| Limits | Daily voice limits by plan (for example Plus 3 hours a day); a cloud service. | Maker's notes |
+
+**The key lesson for Lattice:** GPT Live is not one giant model that does everything. It is a **fast talker in front
+of a slow thinker**. That is the same "two speeds" idea already written down in section 2, and it is the shape Ruby can
+copy.
+
+### 8.2 Where Ruby stands, quality by quality
+
+How Ruby works today (read from her code and records, 9 Dec):
+- **Ears:** you press the mic; the phone's own Android recogniser (`SpeechRecognizer`) turns speech to text. The app
+  does not ask it to stay offline, so the phone may send the audio to Google. That is a quiet break of the "local
+  only" rule worth checking. *(Corrected by step 0, 8.5: the app does ask it to prefer offline; it does not force it.)*
+- **Brain:** v5 (1.7B) on the phone, plus the facts card; harder work passes to Fractal (27B on the PC) or Odysseus.
+- **Mouth:** Ruby's own window is **text only** since app 1.4 (12 Nov, the owner's choice then). The Fractal and
+  Odysseus windows speak: the phone asks the PC's gateway for each piece (the first sentence, then the rest), and the
+  PC sends back a **whole WAV file per piece**, made by Pocket TTS on the CPU (Fractal's voice, the owner's blind pick).
+
+| GPT Live quality | Ruby now | The local road | Can we match it here? |
+|---|---|---|---|
+| ~1.1 s to first sound, steady | Last end-to-end measure 27 s (8 Nov). Since then: Pocket makes a short line in 0.88 s whole, starts in 0.08–0.10 s when streamed (PC); v5's first word 0.82 s (PC test of the phone code). The whole phone loop has **never been re-timed**. | Stream every stage: turn detector, streaming ears, the brain's first sentence, Pocket's first chunk sent to the phone as it is made. Estimated budget: 0.2–0.3 s to decide you've finished + ~0.13 s for the ears to catch up + 0.3–0.8 s for a first sentence + 0.1 s first voice chunk + 0.05–0.15 s network ≈ **0.8–1.4 s**. | **Yes, likely** (an estimate until measured) |
+| Barge-in, ~1.4 s to go quiet | None: she can't hear while talking. | Keep the mic open while she speaks; a voice-activity detector (Silero VAD) hears you and stops the playback; echo cancellation stops her hearing herself. | **Yes**, and probably faster than 1.4 s (stopping a local speaker is quick) |
+| Doesn't stop for background talk (0/30) | Not relevant yet (push to talk). | Smart Turn v3 plus echo cancellation; on the phone, Android's voice-call audio mode switches on the phone's own echo and noise cancelling. | **Partly.** OpenAI trained on far more noisy audio; expect more false stops. Measure. |
+| Full duplex, backchannels | Turn-taking only. | (a) Fake it well with a cascade: listen all the time, short "mhm" clips at pauses. (b) A true full-duplex open model on the PC card (8.3). | (a) yes; (b) yes on the PC, only with Fractal's 27B unloaded |
+| Natural, emotional voice | Pocket TTS, the owner's blind pick; Ruby's app already tags each sentence with a mood. | Keep Pocket; feed the mood tags to how lines are said. A full-duplex model would mean a new voice, so it must win a blind listen first. | **Yes for the voice the owner picked**; GPT Live's delivery is still the bar to test against |
+| Camera / screen | None in conversation. | MiniCPM-o 4.5 sees video at one frame a second while talking, on the PC. | Possible on the PC; GPT Live itself doesn't do this yet |
+| Memory | Facts card, journal, Fractal's sleep. | Keep. The talker reads the same card. | **Yes** |
+| Tools in a call | Phone actions, her hands, hand-off to Fractal. | Talker says "let me check" and hands the job to v5/Fractal/Odysseus, then speaks the answer: GPT Live's own pattern. | **Yes**, simpler and slower brains |
+| Brain quality behind the voice | v5 1.7B on the phone; 27B on the PC. | No change possible on this hardware. | **No.** GPT-5.5/6-class thinking is far beyond a 27B. |
+| Many languages | English. | Kyutai STT does English and French; Haru-4B speaks 9 languages. | **Mostly no** for now |
+| Works anywhere | Away from home only over Tailscale to the PC. | The fast loop needs the PC. A phone-only fall-back keeps text, plus streaming ears on the phone (sherpa-onnx, already in the app). | **No** for full duplex on the phone alone: no open full-duplex model is small enough for a phone CPU |
+
+### 8.3 The open pieces, late 2026 (claims unless marked; none measured here)
+
+**True full-duplex models** (one model hears and speaks at once):
+
+| Model | Size / card memory | Licence | Languages | Notable | Rust or C++ route |
+|---|---|---|---|---|---|
+| **MiniCPM-o 4.5** (OpenBMB, Feb 2026) | 9B (Qwen3-8B inside); Q4_K_M ~9 GB, Q8_0 ~13 GB on an NVIDIA card | Apache-2.0 weights | English and Chinese speech | Assistant-tuned; **sees video** (a frame a second) while talking; decides once a second whether to speak; copies a voice from a clip; under 550 ms to first audio on an RTX 4090 (maker) | **llama.cpp-omni** (C++, MIT, Windows installers), runs as a server like our llama-server |
+| **Haru-4B** (higurashi, 12–13 Nov 2026) | 4B (Qwen3.5-4B inside); ~12 GB | Apache-2.0 | 9 | 133 ms steps; copies a voice from a 3 s–3 min clip; **a base model**: its makers say it "does not follow instructions the way an assistant does" and is not a reliable source of facts | speech.cpp (C++ GGUF, outside project); main code is PyTorch, Mac-first |
+| **Moshi** (Kyutai, 2024) | 7B; ~24 GB in PyTorch, q8 in Rust | CC-BY-4.0 weights | English | 160 ms in theory, ~200 ms on an L4; two fixed voices; no tools; weak brain | **Rust (candle) with CUDA**, Apache; Windows not officially supported |
+| **PersonaPlex-7B** (NVIDIA, Jan 2026) | 7B (built on Moshi) | NVIDIA Open Model License, gated | English | Takes a role prompt and a voice prompt; turn-taking 0.17, interruption 0.24 on Full-Duplex-Bench (released model) | PyTorch, Linux; Moshi's Rust might carry it (untested) |
+| NemotronLabs VoiceChat (arXiv, Sep 2026) | not stated | weights not confirmed | — | Tool calls while talking (82.5 % tool choice) | — (a lead only) |
+| Haru-122B, Raon-9B, Sophon 32B, Qwen3-Omni | 14 GB+ with 48–64 GB RAM, or 80 GB cards; Raon non-commercial | — | — | Too big for this PC or the wrong licence | — |
+
+**A streaming cascade** (separate parts, the Kyutai Unmute way):
+
+| Part | Candidate | Facts | Rust route |
+|---|---|---|---|
+| Hears that you're talking | Silero VAD | Tiny, MIT, ONNX | `ort` (ONNX Runtime from Rust) |
+| Decides you've *finished* | Smart Turn v3 | 8M parameters, 8 MB int8 ONNX, BSD-2, reads the sound not the words; ~12 ms on a CPU (maker's blog) | `ort` |
+| Streaming ears (PC) | Kyutai STT 1B | English and French, 0.5 s delay, its own "has finished" detector; ~0.125 s after you stop with the "flush trick" | **Kyutai's Rust server** (what Unmute uses) |
+| Streaming ears (PC or phone) | NVIDIA Nemotron Speech Streaming 0.6B; whisper.cpp for a fall-back | 80 ms chunks, 0.56 s delay on a CPU in int4 (section 1 of 01) | ONNX via `ort`; whisper.cpp already here |
+| Streaming ears (phone, offline) | sherpa-onnx streaming models | sherpa-onnx 2.0.1 is **already inside Ruby's app** (used for the old on-phone voice) | on the phone, Java/C++ |
+| Mouth | Pocket TTS (kept) | Starts in 0.078–0.101 s kept loaded (measured here, 22 Nov); the owner's pick | already in Rust (`pocket.rs`); a Rust port of Pocket exists (01, s12) |
+| Echo cancelling, phone | Android's voice-call audio mode (`VOICE_COMMUNICATION`) and `AcousticEchoCanceler` | Built into Android; quality varies by phone | Java in the app |
+| Echo cancelling, PC | WebRTC's audio processing | Used by every browser call | Rust bindings exist (check before use) |
+
+**What does not fit, honestly.**
+- **Card room.** Fractal's 27B fills the 16 GB card. Every full-duplex model above needs 9–13 GB, so it can only run
+  when Fractal's model is unloaded (the way Odysseus already swaps in), and a game throws it off. The cascade parts are
+  small and mostly run on the CPU, so they can live beside the 27B.
+- **Brain.** The open full-duplex models carry 4–9B brains. They chat; they don't know the owner or do careful work.
+  So, like GPT Live, any of them must hand real questions to v5 or Fractal. Haru-4B can't even follow a system prompt.
+- **Phone alone.** None of these runs on a phone in real time. The phone is the microphone and speaker; the PC is the
+  talker. Away from Tailscale, Ruby falls back to text or to the slower on-phone loop.
+- **Noise and languages.** OpenAI's 0 of 30 false stops comes from huge training data; open turn detectors will do
+  worse. Match English first.
+- **Python.** Haru and PersonaPlex are PyTorch/Python projects. A one-off listening test with upstream code is not
+  "new Lattice Python", but anything kept must run through C++ (llama.cpp-omni, speech.cpp) or Rust (candle,
+  `ort`, Kyutai's server).
+- **Voice copying.** MiniCPM-o and Haru copy a voice from a clip. Using the d1 clip (a designed voice, already copied by
+  Pocket with the owner's yes) is fine; never a real person's voice without the owner's yes.
+
+### 8.4 Recommended order
+
+Each step has its bar written **before** it runs, as the rules ask.
+
+| # | Step | Why | Cost | How we know it beats today |
+|---|---|---|---|---|
+| 0 | **Time today's loop.** Ten fixed questions spoken to the phone (Fractal window, at home and over Tailscale), recorded on two tracks like Agora's test; read end-of-speech to first sound off the waveform. Also check whether the phone's recogniser sends audio off the phone. | The 27 s baseline is a month old; nothing can "beat" a number we don't have. | ~1 h, no download | Gives the baseline: median and slowest-10 % first sound |
+| 1 | **The blind proof (short).** Six fixed user lines (spoken by a stock Pocket voice, not a real person) played into (A) today's loop and (B) MiniCPM-o 4.5 Q4_K_M through llama.cpp-omni on the card, with Fractal's model unloaded. Record both. The owner listens on the PC, shuffled and unlabelled, and ranks "feels like a real conversation". Plus one 5-minute live chat with B, interrupting it on purpose. | Proves by ear whether full duplex is worth the work before any build. | Download needs the owner's yes: MiniCPM-o 4.5 GGUF (~8 GB) and llama.cpp-omni's Windows build (size to confirm). ~half a day. | B wins the blind rank, and its first sound and barge-in stop are measured off the waveform against step 0 |
+| 2 | **Streaming talker in Rust (cascade).** Silero VAD + Smart Turn v3 through `ort`, Kyutai STT through its Rust server, first sentence of the brain's reply straight to Pocket, Pocket's chunks streamed to the phone instead of whole WAVs, barge-in that stops playback. | Gets most of GPT Live's feel while keeping the owner's voice and Fractal's brain, and fits beside the 27B. | Two downloads (Kyutai STT 1B ~2 GB, Smart Turn 8 MB; confirm sizes), 2–4 days of build | Bars: median first sound ≤ 1.0 s, slowest 10 % ≤ 1.5 s, barge-in quiet ≤ 0.5 s, false stops ≤ 3 of 60, Whisper hears ≥ 95 % of words; then a blind listen against step 1's winner |
+| 3 | **Phone side.** One open audio stream (Opus over the gateway) with the voice-call mode and echo cancelling on; Ruby's own window gets a voice again only if the owner wants it (it was switched off by choice). | Full duplex needs the phone to hear while it plays. | ~2 days; no download | Same bars as step 2, measured on the phone, at home and over Tailscale |
+| 4 | **Hand-off while talking.** The talker answers small talk itself and says "let me check" while v5/Fractal/Odysseus work, then speaks the result. | GPT Live's own trick for being both fast and smart. | ~1–2 days | Talk exam and recall exam no worse than v5 alone; first sound unchanged |
+| 5 | **Backchannels and moods.** Short "mhm" at long pauses; the mood tags shape Pocket's delivery. | The "it's listening" feeling. | ~1 day | Blind listen: with against without |
+| 6 | **A full-duplex model as the talker** (only if step 1 won). MiniCPM-o (sees the camera) or Haru (9 languages, base model) on the PC when Fractal sleeps; permanently on **Volta** once it runs (added to its saved-up list). | True overlap and camera conversation. | Card time; swaps with Fractal's model | Beats step 2's loop in a blind listen and on the same bars |
+
+**Status.** Read only: nothing downloaded, installed or measured. The first step waits for the owner's go.
+
+**How we did it.**
+1. Read OpenAI's own pages on GPT Live: the launch post (8 Jul 2026, updated 31 Jul), the engineering post on its
+   voice system, the API launch (10 Sep 2026) and the ChatGPT release notes up to 10 Nov 2026.
+2. Read the one independent measurement found: Agora's waveform test of 9–10 Jul 2026 (iPhone 13, n = 30 a condition).
+3. Read Ruby's code paths: the recogniser in `MainActivity.java` (`startListening`, no offline flag), the voice call
+   in `Gateway.java` (`speak`, whole audio back), `talk()` (text only since 1.4), `chunks()` and `fSay()` in
+   `page_app.js`; and Fractal academia 3.77 for Pocket's timings.
+4. Read the model cards and READMEs of MiniCPM-o 4.5, llama.cpp-omni, Haru, Moshi, PersonaPlex (and its paper),
+   Smart Turn v3 and Kyutai STT, and the vdf.ai round-up of open speech-to-speech models (23 Nov 2026).
+5. The latency budget in 8.2 is our own sum of the parts' claimed and measured times; it is an estimate.
+
+**Proof.**
+- Read (Ruby's code): `Ruby\app\android\src\com\fractal\ruby\MainActivity.java` (`startListening`), `Ruby\app\android\src\com\fractal\ruby\Gateway.java` (`speak`), `Ruby\app\android\page_app.js` (`talk`, `chunks`, `fSay`); sherpa-onnx in `Ruby\app\android\libs\sherpa-onnx-jvm-2.0.1.jar`
+- Our earlier numbers: 27 s in `Fractal\runtime\experiments\2026-11-08\ruby_phase0_results.json`; Pocket 0.078–0.101 s in `Fractal\runtime\experiments\2026-11-22\odysseus_pocket\timing.json`; 0.88 s whole line from Fractal academia 3.77 (no file kept); v5's 0.82 s from Ruby academia 3.22
+- Outside sources (read 9 Dec 2026, not measured here):
+  [Introducing GPT-Live](https://openai.com/index/introducing-gpt-live/),
+  [Continuous voice interaction with GPT-Live](https://openai.com/index/continuous-voice-interaction-with-gpt-live/),
+  [GPT-Live-1 in the API](https://openai.com/index/introducing-gpt-live-1-in-the-api/),
+  [ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes),
+  [Agora: OpenAI didn't publish GPT-Live's latency, so we measured it](https://prod.agora.io/en/blog/openai-didnt-publish-gpt-lives-latency-so-we-measured-it),
+  [MiniCPM-o 4.5](https://huggingface.co/openbmb/MiniCPM-o-4_5), [llama.cpp-omni](https://github.com/tc-mb/llama.cpp-omni),
+  [Haru](https://github.com/higurashi-ai/Haru), [Moshi](https://github.com/kyutai-labs/moshi),
+  [PersonaPlex](https://github.com/NVIDIA/personaplex) and [its paper](https://arxiv.org/abs/2602.06053),
+  [NemotronLabs VoiceChat](https://arxiv.org/abs/2609.21967), [Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3),
+  [Kyutai STT](https://kyutai.org/stt), [vdf.ai: open speech-to-speech models compared](https://vdf.ai/blog/open-source-speech-to-speech-models/)
+- Not checked: Kyutai STT's and Silero's exact licences and sizes (confirm on their cards before any download); whether the phone's recogniser really sends audio off the phone; NemotronLabs VoiceChat's weights.
+- Decision source: the owner's words quoted at the top (9 Dec 2026).
+
+**The idea behind it:** [Speech synthesis and the latency budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#voice)
+
+### 8.5 Step 0 results (9 Dec 2026)
+
+**The owner (9 Dec 2026):** "you can do step 0".
+
+**In short.**
+- **The PC can't be timed end to end tonight.** Fractal's model was unloaded (only Cold-Fusion's was on the card),
+  so nothing was started. Also, the gateway only answers a paired phone: its token lives on the phone, so the PC
+  can't call it "as the phone" without pairing a test device (that needs the owner's yes).
+- **The voice part is quick and is not the problem.** Pocket TTS makes a short line in **0.77 s** (median), and
+  its first sound is ready after **0.08 s**. But the loop waits for the whole line before sending anything.
+- **The big waits are the ears and the brain.** The phone waits about 2.5 to 5 s after you stop talking before it
+  even sends the question. Then the PC sends the reply only once it's complete. In the phone's own records
+  (12 to 24 Nov, real questions) that took **16 s** (median).
+- **The recogniser:** the app *asks* the phone to work offline, but doesn't *force* it. Whether your voice
+  leaves the phone depends on the phone's speech service. A quick airplane-mode test on the phone answers it (below).
+
+**What was measured on the PC (9 Dec 2026, 20:35).** Ten fixed short reply lines were sent to the Pocket TTS that
+Studio already runs (on this PC, port 8012), the same request Studio makes. The settings had no effects or pitch lock, so
+Studio's own work on top of this is only resampling.
+
+| Stage | Median | Slowest | Note |
+|---|---|---|---|
+| Time to first reply text | **blocked** | **blocked** | Fractal's model unloaded; the fixed questions are saved for the phone run |
+| Pocket: first audio byte | 0.080 s | 0.301 s | The slowest was the first call; the other nine were 0.068 to 0.102 s |
+| Pocket: whole line | 0.766 s | 0.909 s | This is what the phone waits for today |
+| Audio length | 3.52 s | 4.60 s | About 4.6 times faster than real time |
+| Gateway door, PC to itself (TLS + answer, `/ruby/hello`) | 0.0067 s | 0.039 s | The phone adds Wi-Fi or Tailscale on top |
+
+**The phone's own records** (its diagnostics, sent to the PC at each touch base; real, varied questions, not the fixed ten):
+
+| Stage | n | Median | Slowest | Where |
+|---|---|---|---|---|
+| Question sent → reply on screen | 15 | 16.0 s | 38.9 s | App 1.4.1 to 1.8, 12 to 24 Nov, Wi-Fi and Tailscale |
+| Reply on screen → first line of voice ready | 3 | 1.43 s | 1.98 s | App 1.8, 24 Nov, Wi-Fi (0.21, 1.43, 1.98 s) |
+
+**Where the waits add up (read from the code).**
+1. **Ears, about 2.5 to 5 s after you stop.** The recogniser is asked to wait for 2.0 to 2.5 s of silence
+   (`MainActivity.java:543-545`). After each phrase, the page then keeps listening for another 2.5 s in case you go
+   on (`page_app.js:1374`, `:1412`). Tapping the dot skips the page's wait.
+2. **Brain, the whole reply first.** `/ruby/chat` holds the line until Studio has finished the whole reply. It checks
+   every 250 ms, for up to 25 s (`gateway/mod.rs:639`, `chat_wait` 25). After that, the phone asks again every 1.2 s
+   (`page_app.js:1968`). The text is not streamed.
+3. **Voice, whole files.** Making the voice only starts once the whole reply exists (`gateway/mod.rs:546-548`).
+   Studio waits for Pocket's whole line, even though Pocket streams it (`pocket.rs:253-268`). The phone
+   reads the whole WAV before it plays a sound (`Gateway.java:411-413`, `MainActivity.java:1159-1170`). The rest of
+   the reply is one second piece, made while the first plays (`page_app.js:209`, `:1914`).
+4. **Every request opens a new pinned HTTPS line** (`Gateway.java:111-135`). On the PC that costs under 0.01 s;
+   over Tailscale it is more (not measured).
+
+So even with a fast brain, today's loop would be about 2.5 to 5 s of ears, plus the whole reply, plus about 0.8 to
+2 s of voice. Streaming Pocket's first chunk alone would save about 0.7 s. The ears and the brain are where the
+seconds are.
+
+**The recogniser: on the phone or not.** `MainActivity.java:540` sets `RecognizerIntent.EXTRA_PREFER_OFFLINE`
+to `true`. But `MainActivity.java:518` uses `SpeechRecognizer.createSpeechRecognizer(this)`, which is the phone's default
+speech service, not `createOnDeviceSpeechRecognizer` (Android 12+), which is the call that guarantees the
+recogniser stays on the phone. So the app asks for offline but does not force it. If the phone has no offline
+English pack, or its service ignores the request, the audio can go to the service's servers. The app's own
+`RubyRecognitionService` only refuses politely; it is not used to listen. Fix for later (a code change, not done
+here): `createOnDeviceSpeechRecognizer` when the phone offers it, and an error message instead of a silent fall-back.
+
+**Left for the owner: the phone part (about 1 hour, nothing to install).**
+1. On the PC: wake Fractal (the Fractal window says it's awake), no game running, no other Studio chat.
+2. **Recogniser check (2 min):** on the phone, turn on airplane mode with Wi-Fi off. Open the Fractal window, tap
+   the mic and say anything. If the words appear, the phone can hear you offline. Then turn airplane mode off. (This
+   shows an offline pack exists. Only the code fix above guarantees it is always used.)
+3. Put a second device (another phone's voice recorder, or the PC's mic) between you and the phone, so one
+   recording hears both your voice and Fractal's.
+4. Fractal window, voice on, at home on Wi-Fi. Speak the ten questions in
+   `Ruby\scripts\voice-baseline\questions.txt`, one at a time. **Don't tap the dot.** Wait until Fractal has finished
+   speaking, then count 5 before the next one.
+5. Do the same ten again with Tailscale (Wi-Fi off, mobile data on).
+6. Copy the recordings to `E:\Project Lattice\Ruby\data\voice-baseline\` and touch base from the phone. Claude reads
+   end of your speech → Fractal's first sound off the waveform. The phone's own diagnostics then split each delay
+   into its stages (reply time, voice-ready time).
+
+**How we did it.**
+1. Checked the PC first: `working.json` was `{}`, no game, and `game-guard --state` said Fractal's model ("local")
+   was unloaded, with Cold-Fusion's loaded. So no chat was sent and nothing was started or restarted.
+2. Read the loop's code from end to end: the phone (`MainActivity.java`, `Gateway.java`, `page_app.js`), the gateway
+   (`Fractal\rust\src\gateway\mod.rs`, `bridge.rs`), and Studio's voice (`parts\studio\src\ruby\bridge.rs`,
+   `parts\voice\src\ruby_voice\rubyvoice.rs`, `pocket.rs`).
+3. Timed Pocket with a PowerShell helper (`Ruby\scripts\voice-baseline\pocket-stage.ps1`; .NET HttpClient,
+   reading the stream as it arrives). Timed the gateway door with curl on `/ruby/hello`, which needs no token.
+   No key or token was read, printed or stored.
+4. Collected the phone's own timings from `Ruby\data\journal\diag-*.jsonl` ("window reply after", "voice: line ready").
+
+**Proof.**
+- Results: `Ruby\scripts\voice-baseline\pocket-stage-results.json` (all ten rows); the helper `pocket-stage.ps1`;
+  the questions `questions.txt`
+- The phone's records: `Ruby\data\journal\diag-2026-11-1*.jsonl` and `diag-2026-11-2*.jsonl`
+- Not checked: the time to the first reply text on the fixed questions (model unloaded); the gateway's whole path,
+  including `/ruby/speak` (needs a paired device); timings over Tailscale; whether the phone's speech service
+  really sends audio off the phone.
+
+**The idea behind it:** [Speech synthesis and the latency budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#voice)
+
+
+
+## 9. The "Meet GPT-Live" video: what it says, and what stands behind it (read 10 Dec 2026; nothing measured here)
+
+**The owner (9 Dec 2026)** shared https://www.youtube.com/watch?v=87DwPZhcdTQ and asked for any research or academia behind it.
+
+**In short.**
+- The video is OpenAI's launch video "Meet GPT-Live" (July 2026). It is marketing. It adds **no new numbers** beyond section 8.
+- The page itself exposed only its title. No description, chapters or transcript could be read (YouTube was read as notes only; nothing downloaded). What the video says is taken from press coverage of it (MediaPost, The Register: three presenters explaining that GPT-Live is "full duplex", listening and speaking at once).
+- The research behind "full duplex" is real and open. The main papers are Moshi (the first real-time full-duplex model, 160 ms in theory, 200 ms in practice, claimed by its authors) and Full-Duplex-Bench (the test for pausing, backchannels, turn-taking and interruptions).
+- **Worth trying for Lattice? Only the step already in section 8:** time today's Ruby loop (free, no download), then a short blind listen against one open full-duplex model on the PC. No new download without the owner's yes.
+
+### 9.1 Claims in the video against sources
+
+| Claim in the video | Primary source | Status |
+|---|---|---|
+| Full duplex: listens and speaks at once | OpenAI launch post and engineering post (already in 8.1) | Maker's claim; design is explained, no numbers |
+| Feels like talking to a person | None; OpenAI says people preferred it, no numbers | Claim |
+| Fast and steady | Agora's waveform test (about 1.1 s, 30 tries a test) | **Measured by an outside lab**, one phone, one account |
+| Interrupt it any time | Same Agora test: 30 of 30 barge-ins worked, about 1.4 s to go quiet | **Measured** |
+
+### 9.2 Research and open work behind the idea
+
+- **Moshi** (Kyutai, arXiv 2410.00037, Sep 2024): models its own speech and the user's speech as two parallel streams, so there are no explicit turns. 160 ms in theory, 200 ms in practice (authors' figures, not run here).
+- **Full-Duplex-Bench** (arXiv 2503.04721, Mar 2025, ASRU 2025): automatic, repeatable scores for pause handling, backchannels, turn-taking and interruption. It is the same test OpenAI quotes, so it is our test too.
+- **PersonaPlex** (NVIDIA, arXiv 2602.06053): Moshi-based, takes a role and a voice prompt (already in 8.3).
+- Open models, licences and sizes are listed in 8.3. Nothing new was found for 9 that changes that table.
+
+### 9.3 What it means for Lattice
+
+- **Ruby's voice:** the video confirms the target (steady first sound near 1 s, interruption) but not how to reach it. The road is still section 8.2: stream every stage, keep the mic open, stop playback on barge-in.
+- **Fractal:** no change. A full-duplex model on the PC competes with the 27B for the 16 GB card, so the Studio rule that games and chats come first applies.
+- **Volta (V100, later):** the first place a second, always-loaded voice model could sit without taking the card from Fractal. Add to Volta's saved-up list: "test full-duplex model (MiniCPM-o 4.5) there".
+- **Cost:** reading and timing today's loop: free. One full-duplex model: about 9 to 13 GB of download (needs the owner's yes), plus a blind listen. Measure against today's loop as the baseline first; keep only if it wins.
+- **Not checked:** the video's own words (no transcript read); GPT-Live's claims beyond section 8; any of the papers' numbers on this hardware.
+
+**How we did it.**
+1. Read the watch page with a web reader (title only exposed); no video, audio or transcript download.
+2. Searched the web for coverage of the video (MediaPost, The Register, Digital Trends, StartupHub) to learn what it presents.
+3. Read the arXiv abstracts of Moshi and Full-Duplex-Bench.
+4. Compared the claims to section 8, which already holds the OpenAI pages and Agora's test.
+
+**Proof.**
+- Outside sources (read 10 Dec 2026, not measured here): [the video](https://www.youtube.com/watch?v=87DwPZhcdTQ),
+  [MediaPost on the launch video](https://www.mediapost.com/publications/article/416390/openai-releases-voice-model-that-can-think-reason.html) (could not be opened here; known from the search snippet),
+  [The Register](https://www.theregister.com/a/5268841),
+  [Moshi, arXiv 2410.00037](https://arxiv.org/abs/2410.00037),
+  [Full-Duplex-Bench, arXiv 2503.04721](https://arxiv.org/abs/2503.04721),
+  [PersonaPlex, arXiv 2602.06053](https://arxiv.org/abs/2602.06053),
+  [Introducing GPT-Live](https://openai.com/index/introducing-gpt-live/)
+- Backup of this file before the edit: `E:\AI academia\07 Voice.bak-yt.md`
+- Not kept: the video's transcript (not read, by the YouTube rule); the Register page was not opened, only seen in search results.
+- Decision source: the owner's words quoted at the top (9 Dec 2026).
+
+**The idea behind it:** [Speech synthesis and the latency budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#voice)

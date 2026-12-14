@@ -926,3 +926,486 @@ adopt now.
   nothing).
 
 **The idea behind it:** [Looped transformers](13%20Techniques%2C%20explained.md#looped-transformers-recurrent-depth), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram), [The KV cache](https://derwina-code.github.io/ai-academia/Study%20hub.html#kv), [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)
+
+
+## 16. Magnitude: a Rust engine that spreads a MoE model over card, RAM and SSD (read 10 Dec 2026; not run here)
+
+**In short:** Magnitude is an open-source engine (Apache 2.0) written mostly in Rust. It runs mixture-of-experts
+models that are bigger than the machine's memory. It keeps the most-used experts on the card, the next tier in RAM and
+the rest on the SSD, and fetches experts before they are needed. Its own table puts our PC's class of hardware at
+roughly 28 to 79 tokens a second on a 180B model at 2 bits. That is fast enough to be worth one measured trial here.
+But section 13's lesson still stands: a model using 6B weights per word may lose to the dense 27B on hard work.
+Nothing was installed or run.
+
+**The headline, checked against the source.** TechRadar (9 Dec 2026) says a 64 GB MacBook runs a 180B model at about
+56 tok/s. Magnitude's own benchmark page has no MacBook. Its 56 tok/s row is a **Mac mini M5 Pro with 48 GB**, running
+Qwen 3.8 Flash Next at **2 bits (Q2_0, 66 GB file)** with speculative decoding on. The 64 GB MacBook seems to come from
+an X post in the article's picture, which wasn't checked.
+
+**How it works** (the maker's README and docs):
+1. **Tiers.** The shared layers and the most-used experts go in graphics memory. The next most-used experts go in RAM.
+   The rest stay on the SSD. The card must at least hold the experts active for one word.
+2. **Prefetch.** On every word it predicts which experts come next and moves them SSD → RAM → card before the card
+   asks, so the card waits less.
+3. **Direct, read-only disk reads.** It bypasses Windows' or macOS's own swap and file cache. Nothing is written to
+   the drive, so the drive isn't worn by writing.
+4. **Kernels tuned on your own chip.** When a model is downloaded, it compiles and tunes its maths for that model on
+   that exact card. Its own compiler, "Seismic", targets CPU, Metal, CUDA and Vulkan.
+5. **A drafter per model** for speculative decoding (section 5): MTP heads, DFlash 2 or DSpark.
+6. **Agent features:** prefix caches shared between sessions, KV memory that shrinks when a session goes idle, and an
+   OpenAI-compatible API. One click connects Claude Code, Codex, OpenCode, Cline and others.
+7. **It is its own engine, not a llama.cpp wrapper.** It reads GGUF files, but has its own scheduler and kernels.
+   - Code: about 57 MB of Rust, plus CUDA, Metal and C++.
+   - Releases: v0.3.20, 7 Dec 2026, on Windows, Linux and macOS, as a desktop app, a command line or Docker.
+
+**Their numbers for the 180B** (Qwen 3.8 Flash Next: 180B total, 6B active, 512 experts with 10 used per word; Q2_0,
+66 GB on disk; 64K context; speculative decoding on; Magnitude v0.3.20):
+
+| Machine | Reading the prompt | Writing |
+|---|---:|---:|
+| RTX 5090 32 GB + 64 GB RAM, PCIe 5.0 SSD | 3,605 tok/s | 179 tok/s |
+| DGX Spark, 128 GB | 2,070 tok/s | 93 tok/s |
+| RTX 3090 24 GB + 64 GB RAM, PCIe 4.0 SSD | 1,044 tok/s | 79 tok/s |
+| Mac mini M5 Pro, 48 GB | 874 tok/s | 56 tok/s |
+| RTX 3060 12 GB + 32 GB RAM, PCIe 3.0 SSD | 738 tok/s | 28 tok/s |
+
+- The same page also lists:
+  - DeepSeek V4.1 Flash (552B, 249 GB file): 15 tok/s on the 3090 and 6 tok/s on the 3060;
+  - Qwen 4 35B-A3B: 277 tok/s on the 3090.
+- **The RTX 3060 row matters most for us.** Its 12 GB card and 32 GB of RAM hold 44 GB, less than the 66 GB file.
+  The model still writes at 28 tok/s.
+- Strata, as recorded in section 4, said this model needs at least 48 GB of RAM.
+
+**What it would mean on this PC** (our estimate, not measured):
+- **Our hardware:** a 16 GB card, 32 GB of RAM, and an NVMe drive that read 1.2 GB/s in a simple test (section 1).
+- **Expected writing speed:** somewhere between the 3060 and the 3090 rows, so roughly 28 to 79 tok/s.
+- **The drive is the unknown.** The 3060 machine's PCIe 3.0 drive should read about 3 GB/s. If ours really reads
+  1.2 GB/s, every expert missing from memory costs more than in their test. The 1.2 GB/s was one single-thread read;
+  Magnitude reads in parallel, so it may do better.
+- **Reading a long prompt is the real cost for Fractal.** Studio's agent re-sends up to about 36k tokens on every
+  tool step.
+  - At the 3060's 738 tok/s, a fresh 36k-token prompt takes about 49 s.
+  - The shared prefix cache should make later steps much cheaper, but that is not measured.
+- **Disk:** 66 GB free for the model, plus the app.
+
+**Why it may still not beat Fractal.**
+- Section 13 measured four MoE models against the dense 27B. None matched it on the hard exam. The research there says
+  reasoning tracks the weights used per word (6B here, 27B for Fractal).
+- No score was found for Flash Next at 2 bits (section 4). The only coding score is for the 3-bit IQ3_S file.
+- One user's agent task (section 4) took 43 min with Flash Next against 6.5 min with the 27B.
+
+**What we can learn for our own Rust engine** (`lattice-llm`; llama.cpp moved into Rust):
+1. **Tiered placement by how often each expert is used,** plus **prefetching**. This is the step past llama.cpp's
+   `--n-cpu-moe` and `--moe-cache-mib` (section 13).
+2. **Measure first whether a model has hot experts.** kimi-k3-in-c (section 7) showed a cache does nothing when a
+   model uses its experts evenly. The rule stays: measure bytes read per word, not the cache's size.
+3. **Tune kernels on the actual card at download time.** This is a later lattice-llm stage, not stage 1.
+4. **Pair each model with its best drafter.** This is already lattice-llm Task 6 (speculation).
+5. Magnitude's licence (Apache 2.0) lets us read its code and borrow ideas with credit.
+
+**Downloaded, 10 Dec 2026 (owner's yes): not yet run.**
+- What: the command-line version only (no desktop app), v0.3.24. The download was 95,586,833 bytes, from Magnitude's
+  GitHub releases, the address its own installer uses.
+- Checks:
+  - the size and SHA-256 match the release record its installer checks;
+  - all four programs carry a valid signature from "Magnitude AI Inc.".
+- Kept in its own folder, with nothing added to PATH and nothing installed.
+- It needs its background service (`magnitude serve`) running before it can even report this PC's hardware. That
+  service benchmarks the card, so it hasn't been started.
+
+**Verdict: a lead worth one measured trial, not adopted.** The trial would run Flash Next Q2_0 under Magnitude, paired
+against Fractal's 27B:
+- the hard general exam (the bar: 21 of 26);
+- `exam bench speed`, plus the time to the first word on a 36k-token prompt.
+
+It needs the owner's yes for two downloads: the Magnitude app (size not yet checked) and the 66 GB model. It should
+run when the card is free. Until then this is a claim. The bigger hope is the RAM upgrade: with 64 GB of RAM, much
+more of the model stays out of the SSD.
+
+**How we know.**
+- The TechRadar headline and the 64 GB MacBook claim: "Udinmwen, *Expensive AI workstations may be in trouble...*,
+  TechRadar Pro, 9 Dec 2026" (status S).
+- How it works, platforms, licence, agent features: "Magnitude README and `inference/README.md`,
+  github.com/magnitudedev/magnitude" and the GitHub API's repo record (Apache-2.0, 14,155 stars, last push 9 Dec 2026)
+  (status R, C).
+- The speed table and machines: "magnitude.dev/benchmarks, v0.3.20 (7 Dec 2026)" (status R, C). These are the maker's
+  own measurements.
+- The 41 tok/s and 17 tok/s figures quoted in press: "Noles, *Magnitude Uses Your SSD to Run AI Models Bigger Than
+  Your Memory*, The Neuron, 25 Nov 2026" (status R). They are older versions' numbers and differ from today's table.
+- Our hardware, the 1.2 GB/s drive and section 13's results: earlier sections of this file.
+- The 49 s and the 28 to 79 tok/s range: our own arithmetic from the table above.
+- Model size: section 4 recorded Flash-Next as "125B" with about 6B or 3B active, and a 51B lookup table in RAM.
+  Magnitude says 180B total, 6B active. Our guess is that 180B counts the lookup table (125 + 51 ≈ 176); not checked.
+
+**Proof.**
+- Nothing measured yet.
+- Downloaded: `Fractal\runtime\downloads\magnitude-0.3.24\archive\magnitude-cli-only-windows-x64-msvc.tar.gz`,
+  unpacked to `Fractal\runtime\downloads\magnitude-0.3.24\cli\` (`magnitude.exe --version` prints `0.3.24`).
+- Check it yourself:
+  - in PowerShell, `Get-FileHash` on the archive gives `d60609d6…181f`;
+  - `Get-AuthenticodeSignature` on `cli\magnitude.exe` gives Valid, Magnitude AI Inc.;
+  - open magnitude.dev/benchmarks for the "Qwen 3.8 Flash Next" table, and github.com/magnitudedev/magnitude for the
+    README and the `inference` folder.
+
+
+## 17. Small models on a phone or laptop's neural chip (read 10 Dec 2026; not run here)
+
+**In short:** MacPaw Research ran a 2.6B model entirely on the Apple Neural Engine, the low-power AI chip in every
+M-series Mac. Against the Mac's graphics chip it used 2.6 to 3.4 times less energy per request, answered 6 to 43 %
+faster, and ran 19 to 20 °C cooler. Lattice has no Macs and this PC's Ryzen 5 7600 has no neural chip, so nothing here
+runs on our hardware. Three of its lessons do carry over to Ruby's phone, Emerald and our own Rust engine.
+
+**What they did** (the maker's page; every number is theirs):
+- **Setup:**
+  - Model: Liquid AI's LFM2.5-2.6B on Apple's Core AI (macOS 27), with a 328M DSpark drafter.
+  - Compared against MLX on the graphics chip, at 4 and 8 bits, with and without speculation.
+  - Machines: three Macs (M2 Pro, M3 Pro, M4 Pro).
+  - Workload: 100 assistant requests of 800 to 2,600 tokens, plus long contexts up to 32K.
+  - Energy was measured as whole-system power.
+- **Quality:** 98.4 % top-1 agreement with the full model, against 99.0 % for MLX 8-bit.
+- **M4 Pro, typical request:**
+  - 57 J and 2.77 s on the neural chip;
+  - 196 J and 3.45 s on the graphics chip at 8 bits with speculation;
+  - 21 W against 48 W for the whole machine.
+- **Laptop on battery (M3 Pro):** a projected 13.0 h against 7.1 to 8.6 h. This is projected from power draw, not
+  run to empty.
+
+**Why it works, and the lesson for us:**
+1. **A neural chip reads weights slowly but does maths fast.**
+   - Their measurements: 44 to 70 % of the graphics chip's memory speed, but 2.0 to 2.7 times its compute.
+   - Writing one word at a time is limited by reading weights (section 1), so plain decoding was slow: 32 tok/s.
+   - Checking a tree of up to 64 drafted words in one call lifted it to 137 tok/s, against 145 on the graphics chip.
+   - **Lesson:** a chip like this pays only when each weight read serves several words (speculation, batching). This
+     is the same reason lattice-llm Task 6 (speculation) matters.
+2. **Weights on one chip, attention on another.** At long context the neural chip's attention slows down.
+   - Their fix: keep the weight reads on the neural chip and send only the attention maths to the graphics chip.
+   - At 32K tokens a step took 116 ms split, against 197 ms all on the neural chip.
+3. **Put small helper models on a separate unit.**
+   - Their test: a 350M router running next to chat.
+   - On the graphics chip it slowed chat by 20 %; on the neural chip, by under 1 %.
+   - **Lesson for Lattice:** small helpers should not share the card with the main model. Examples are routers, the
+     auditor and voice recognition. On this PC that means the CPU; on Emerald, the small P2200 card (12).
+4. **Choose where to run per request.** Battery, context length, how busy the card is and a low-power mode each
+   favoured a different setup. This is a rule a router could apply.
+
+**For Ruby's phone.** Most phones have a neural chip. Ruby's earlier voice tests found the bigger voice model
+"borderline" on it (Ruby academia). Running her brain or a small router there could save battery and heat, but
+it needs the phone maker's own toolkit, and would only pay with speculation or batching (lesson 1). A lead, not a plan.
+
+**Verdict: read, not adopted.** No Apple hardware here. Lessons 1 and 3 go into lattice-llm and the team plan (12).
+
+**How we know.**
+- How we heard of it: "Hirna, post on X, 16 Oct 2026 (x.com/HirnaMariya/status/2110732701300920595)", quoting
+  Krivoblotsky's post of 15 Oct 2026 (status R).
+- Everything else: "MacPaw Research, *LLM inference on the Apple Neural Engine*,
+  research.macpaw.com/projects/neural-engine" (status R; numbers C). The publication page behind it wasn't opened.
+- "This PC has no neural chip": the Ryzen 5 7600 is a desktop chip, and desktop Ryzen 7000 parts have no NPU (from
+  general knowledge, not checked here).
+
+**Proof.**
+- Nothing built or measured; reading only.
+- Check it yourself: open research.macpaw.com/projects/neural-engine.
+
+**The idea behind it:** [Speculative decoding](13%20Techniques%2C%20explained.md#speculative-decoding), [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram), [Speculative decoding](13%20Techniques%2C%20explained.md#speculative-decoding)
+
+## 18. Analog chips that do attention inside the memory (read 10 Dec 2026; a hardware watch item)
+
+**In short:** a real research idea, but much smaller than the post says. No chip was built: it is a circuit design
+tested in simulation, it speeds up only the attention step, and it was tried on GPT-2 (124M weights, about 200 times
+smaller than Fractal's model). Nothing to buy or run. Worth watching as future hardware for Emerald or a later PC.
+
+**What it is.** When a model writes each word, it reads back its memory of the conversation so far (the "KV cache")
+for the attention step. On a graphics card that means moving the same data in and out of memory again and again,
+which costs time and power. Researchers at Forschungszentrum Jülich (Germany) designed a chip where tiny
+capacitors ("gain cells") both store that memory and do the attention maths in place, using analog voltages instead
+of digital numbers. The memory is the processor, so the data never moves.
+
+**What the post gets wrong.**
+- It says "100x faster than an H100 and 10,000x less power". The paper names no H100. It compares with an RTX 4090
+  and a Jetson Nano, and claims "up to two orders of magnitude" less time and "up to five" less energy, for the
+  attention step only, not the whole model.
+- No chip was made. The results are circuit simulations on a 28 nm design.
+- "Matched GPT-2" holds on most tests (ARC, WinoGrande, HellaSwag, PIQA), but not all: on WikiText-2 the
+  adapted version scored 39.97 perplexity against 37.37 for normal GPT-2 (lower is better), and it fell behind more
+  on LAMBADA (49.49 against 40.06).
+
+**The catches.**
+- It uses a sliding window of 1,024 words, not the full conversation. Fractal reads prompts of 36,000 words or more.
+- It swaps the model's softmax step for a simpler one, so an existing model has to be adapted and fine-tuned first.
+- The capacitors leak: they hold their value for about 5 ms, so the memory has to be short-lived.
+- Many parts still run digitally (converters, counters, adders; the paper doesn't show the rest of the model on it).
+
+**What it means for Lattice.**
+- Nothing to do now. No product, company or date exists.
+- It confirms what our own measurements already say: on this PC, speed is limited by moving data, not by maths
+  (sections 13 and 14). Ideas that move less data, such as speculation and batching (section 17) and smaller KV
+  caches, are the ones that pay off on today's hardware.
+- **Watch for:** a fabricated chip with measured results, a model bigger than 1B, and full-length attention. Any
+  of those three would make it worth a second look for Emerald.
+
+**How we know.**
+- How we heard of it: "Superman (@thesupermannx), post on X, 9 Dec 2026 (x.com/thesupermannx/status/2130608315483005025)" (R).
+- The paper: "Leroux, Manea, Sudarshan, Finkbeiner, Siegel, Strachan, Neftci, *Analog in-memory computing attention
+  mechanism for fast and energy-efficient large language models*, arXiv 2409.19315 (v2, 25 Nov 2024)" (S). The
+  post says it is now in a journal; the journal version wasn't opened.
+
+**Proof.**
+- Nothing built or measured; reading only.
+- Check it yourself: open arxiv.org/abs/2409.19315 and its Table 1.
+
+**The idea behind it:** [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram)
+
+
+## 19. Same model, four engines: 15 to 132 tok/s, and Basalt (read 12 Dec 2026; not run here)
+
+**In short:** a user's careful test of Qwen4-35B-A3B on an RTX 4070 (12 GB) with 32 GB RAM. Only the engine and its
+settings changed, and the writing speed went from 15 to 132 tok/s. The quality stayed the same across engines, on
+small test sets. The fastest engine was a fork of **Basalt**, a newer engine built on Strata. The main Basalt is made
+for Blackwell cards, which includes our RTX 5070 Ti. It also runs Fractal's model (Qwen3.8-27B), but its 27B setup
+is a tight fit for 16 GB.
+
+**How we heard of it.** The user sent the post's text and its chart on 12 Dec 2026. The chart is signed Bartosz
+Ratajewski (brt.pl), tested 7–10 Dec 2026, with UD-IQ4_NL / Q4_K_XL files and subsets of 20–48 tasks.
+
+**What the post measured** (status R: one person's runs, on small subsets):
+
+| Engine and settings | Writing speed (median) |
+|---|---:|
+| LM Studio, default settings | 15.4 tok/s |
+| llama-server with MTP | 77.4 tok/s |
+| Strata, DFlash2 drafter, spec 6 | 113.6 tok/s |
+| Basalt for RTX 40 (fork, v0.3.6) | 131.6 tok/s |
+
+- Basalt also read a long document "over 7× faster" than llama-server.
+- **Quality, local Qwen4 against Claude Sonnet:**
+
+| Test (subset) | Qwen4 | Claude Sonnet |
+|---|---:|---:|
+| Tool calling (BFCL) | 44/48 | 44/48 |
+| JSON with a schema | 20/20 | 20/20 |
+| The author's own work tasks (3 runs each, after a grader fix) | 26/27 | 26/27 |
+| Polish knowledge | 24/32 | 29/32 |
+| Many constraints at once (IFBench) | 9/24 | 15/24 |
+| Code (LiveCodeBench) | 15/24 | 24/24 |
+
+  - Basalt was within one task of Strata and llama-server on every quality test.
+- **What went wrong along the way, as the author reported it:**
+  - The first Basalt fork ("Ada") reached 119 tok/s but dropped tool calling to 37–39 out of 48. Five tries to fix it
+    changed nothing.
+  - Two mistakes in round 1 were the author's own: a reply-length cap cut off a coding task, and one grader marked
+    local models too low.
+  - A thinking budget of 8k, 16k or 32k made no difference on single-answer tests.
+  - Overclocking the RAM (EXPO 6000) gave a gain within noise and a frozen PC overnight.
+- **A small LoRA fixed one defect.** In about 1 of 30 Polish texts, the model dropped a Chinese character into a
+  sentence. An 18 MB LoRA fixed it, but made the work more than twice as slow, so the author turns it on only for
+  texts going to clients.
+- **The author's split:**
+  - local for tool-calling automations, JSON, long documents and private data;
+  - Claude for hard code, prompts with many constraints, and texts sent without editing.
+
+**Basalt itself** (status S: its README and docs; its numbers C):
+- **What it is.** A local engine forked from Strata (MIT). It adapts kernels from Infernix, NInfer and ggml. It is
+  built for NVIDIA Blackwell (sm_120): RTX 50 cards and the DGX Spark. It runs on Linux and on Windows x64.
+- **How it works.** It speaks the OpenAI and Anthropic APIs. It uses its own `.basalt` model packs, not GGUF files.
+- **Its parts.**
+  - The engine is C++ and CUDA.
+  - The model chat formatting and the tools need Python 3.12 (`requirements.txt`; for example
+    `serve/models/qwen4_encoding.py`).
+  - Building it needs CMake, Ninja and Visual Studio 2022 on Windows.
+- **The RTX 40 forks** (`FahadAlAlawi/basalt-RTX40`, `KurrynDev13/Basalt-Ada`) port it to the older Ada cards. They
+  are not for us: our card is Blackwell, which the main Basalt supports.
+- **Windows is second-class.** In its own words, quality "is not measured on Windows, and there are no headline
+  benchmark numbers for it". Greedy answers can also differ between the Windows and Linux builds.
+- **Fractal's model, Qwen3.8-27B:**
+  - **The pack:** QUASAR's quantization-aware NVFP4 checkpoint, with a DFlash 2 drafter. On the card it takes
+    **16.0 GiB with the drafter, 14.0 GiB without**, plus the KV cache. The 2.4 GiB embedding stays in RAM.
+  - **The fit:** our card has 16,303 MiB (about 15.9 GiB). The drafter version cannot fit at all. The version without
+    a drafter leaves under 2 GiB for context.
+  - **Quality against BF16** (on its own ruler): KLD 0.026, top-1 agreement 92.8 %.
+  - **Its speed numbers are all from an RTX 5090.** About 90 tok/s plain, 194–776 tok/s with drafting depending on
+    the text, and prompt reading above 6,000 tok/s up to 64k.
+- **Qwen4-35B-A3B on 16 GB.**
+  - There are community "STQ" packs, including a 3.0-bit one meant for 16 GB cards (11.4 GiB of experts on the card,
+    a 26.6 GiB file).
+  - Experts that do not fit wait in RAM.
+  - Its large n-gram table reads from the SSD.
+  - The docs mention two RTX 5070 Ti cards reading a 520k-token prompt at 13,389 to 24,067 tok/s. There are no
+    single-5070 Ti writing speeds.
+
+**What it means for Lattice:**
+- **The engine matters as much as the card.** Fractal already went from 50.7 to 75.4 tok/s with MTP plus n-gram
+  drafting in llama.cpp (section 5). The post's llama-server number (77.4 on a 4070) matches that level. Strata and
+  Basalt add another 1.5–1.7× in the post.
+- **The 27B on Basalt is unlikely to fit our card usefully.** Whether a 35B-A3B on Basalt would beat Fractal's 27B on
+  Fractal's own exams is an open question, and the one worth measuring (test each model on its own skill).
+- **Basalt's Python server goes against the no-Python rule.** It would be a measured outside tool at most, like
+  Magnitude (section 16), not part of Lattice. Its ideas are ones `lattice-llm` already works on: drafters and
+  memory placement.
+- **It backs the "Claude plans, a local model writes" split** (03 s17): the local model matches Claude on tool calls
+  and JSON, and loses on hard code and many constraints at once.
+- **The LoRA story is a model fine-tuning target:** one narrow defect that can be counted, fixed with a tiny add-on,
+  checked by a before/after count, and switched on only where it pays (06 s19).
+
+**How we know.**
+- The test: the user's pasted post text and its chart (Bartosz Ratajewski, brt.pl, tested 7–10 Dec 2026) (R).
+- Basalt: "jesdga95/basalt, README and docs/models/qwen38-27b.md, docs/precision/qwen38-27b.md,
+  docs/models/qwen4-35b-a3b.md, docs/platforms.md" (read 12 Dec 2026; S, numbers C).
+- The RTX 40 forks and their claimed 220–280 tok/s on an RTX 4080: their READMEs, found by search, not opened (R).
+- Fractal's own speeds: section 5 here (`Fractal\runtime\experiments\2026-11-07\mtp\results.json`).
+
+**Proof.**
+- Nothing installed or run; reading only.
+- Not kept: the chart image (a Facebook image link that expires; the numbers above are copied from it).
+
+**The idea behind it:** [Speculative decoding](https://derwina-code.github.io/ai-academia/Study%20hub.html#spec), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram)
+
+## 20. A 125B model on an old Z840: Strata tuned from 28 to 45 tok/s (read 13 Dec 2026; not run here)
+
+**What it is.** A post the owner pasted on 13 Dec 2026, with two screenshots of the author's benchmark page. The
+author runs **Qwen3.8-Flash-Next** (125B mixture-of-experts, 6B read per word, IQ3_S) through **Strata** on an
+**HP Z840**: two 22-core Xeon E5-2697A v4, 128 GB DDR4-2133 (they measure 52 GB/s), an RTX 2060 12 GB (Turing,
+sm_75) and a Quadro M5000 (Maxwell, sm_52), PCIe 3.0. It's the same chassis, model, size and engine Emerald is planned
+around (Emerald academia 3.6).
+
+**Their numbers** (one person's runs, their own benchmark tool `dsbench`; 3 runs each):
+
+| Setup | Writing, 4K prompt | Reading the prompt |
+|---|---|---|
+| Strata 0.2.26, tuned, RTX 2060 only | 28.3 tok/s | 657 tok/s |
+| Their fork `ds-moe` 0.3.4, 2060 + M5000, prose | 38.4 tok/s (+36%) | 647 tok/s |
+| Same, structured C++ code | 45.6 tok/s (+61%) | 645 tok/s |
+| Same, a short 84-token code prompt | 53.5 tok/s (mean 52.1 ± 6.3) | – |
+
+Picking up a 9K-token conversation again took 0.8 s, from Strata's saved state.
+
+**The three changes that did it:**
+1. **Skip the drafter when a copy already wins.** Strata guesses ahead two ways: a small drafter (MTP) and copying a
+   matching earlier stretch of text ("suffix" matching). The drafter kept running even when the copy already had a
+   good guess. Skipping it (`STRATA_MTP_SKIP_ON_SUFFIX=1`) cut drafter rounds by two thirds and added 15%. This is
+   why code (repetitive, easy to copy) gains more than prose.
+2. **Turing defaults.** Strata had no settings branch for sm_75 cards. Turning on 14 settings that give identical
+   output cut 2.6 ms off each round's wait.
+3. **"Hot expert" room sized to the real card.** Strata assumed a 24 GB main card when deciding which experts live on
+   the GPU, so a 12 GB card left popular experts on the processor. Scaling the threshold to the card's real room
+   (2,850 slots), capping the share sent over PCIe 3.0 at 15%, and splitting work between the two processors 52.5/47.5
+   took the median from 44.2 to 51.7 tok/s.
+
+**What to doubt.**
+- One person's report, on their own tool, three runs. The checks that output is unchanged are their own script.
+- Their fork isn't published yet, and the three fixes aren't in Strata yet ("we're preparing 3 PRs").
+- The headline 53 tok/s is short code prompts, where copying wins most. Long prose is 38. Their best case, 63 tok/s,
+  is on highly repetitive text.
+- Prefill dropped 1.8% (657 to 645 tok/s), a small cost for the speed gain.
+
+**For Emerald** (saved-up list item 21):
+- **Same box, different insides.** Emerald has one 6-core Xeon and 64 GB at 1,866 MT/s, about half their memory speed.
+  It also has two V100 16 GB cards, which have far more graphics memory and memory speed than a 2060. So more hot
+  experts fit on the cards and less depends on the slow RAM. Another user already reported 50–74 tok/s for this model
+  on 2× V100 with 64 GB (Emerald academia 3.6). This post doesn't set a new ceiling for Emerald, but it gives tuning
+  knobs worth trying.
+- **What carries over:**
+  - the drafter skip, for any card;
+  - sizing the hot-expert threshold to the real room on the V100s;
+  - the PCIe 3.0 cap, since the Z840's slots are PCIe 3.0.
+- **What doesn't:**
+  - the dual-processor split (Emerald has one processor);
+  - the Turing defaults, which would only help the T10 (sm_75), not the V100s (sm_70).
+- **The test, once Emerald's cards run:** Strata with defaults, then each knob alone, on the same 4K prose and code
+  prompts. Keep a knob only if it's faster with the same answers.
+
+**How we know.** The post's text and two screenshots as the owner pasted them (13 Dec 2026). No link or author
+was given, and nothing was checked against Strata's code.
+
+**Proof.** Nothing run here; reading only.
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)
+
+
+## 21. Which Qwen4-35B build for this PC: every family scored (read 14 Dec 2026; one already run here)
+
+**In short:** all Qwen4 "35B" builds on Hugging Face are the same model, Qwen4-35B-A3B, repackaged about 200
+times. Sorted into 25 families and scored for this PC (RTX 5070 Ti 16 GB, 32 GB RAM, llama.cpp on Windows) and
+Fractal's work (Rust code, tool calls, logic), the winner is the **ISTA-DASLab GSQ-RCO IQ3_XXS** build. It is
+already on the PC and was already run on Fractal's exams on 9 Dec (unrecorded until now). The one build worth a
+download to test against it is **Ora 3.5bpw**, the only one shown to keep multi-step tool calling intact.
+
+**Where it came from:** a Facebook post in the "Open Source, Local LLM & AI Agent" group (14 Dec 2026): an RTX 4060
+Ti 8 GB with 32 GB RAM reaching 104.5 tok/s with UkisAI's Swift-Qwen4-35B-A3B (GSQ-RCO IQ3_XXS) on the Strata
+engine, from 5–12 tok/s on default llama.cpp and 77.8 tuned. The writer says 104.5 is a short warm run, not a
+long-chat average.
+
+**Why it can run on small cards at all:**
+- **Mixture of experts:** 35B weights, but only 3B work on each word, so speed is that of a small model.
+- **The n-gram table:** about 20B of the parameters are a lookup table that llama.cpp reads from the SSD or RAM,
+  never the card. So the file looks huge (37 GB at Q4_K_M) but the part that needs the card is much smaller.
+- **Even so, the card part of a plain Q4_K_M is about 22 GB.** On 16 GB it spills experts to RAM and slows down.
+  The builds that fit whole are the 2.6–3.5-bit ones made with smarter methods (below).
+
+**Already measured on this PC (9 Dec 2026; ISTA GSQ-RCO IQ3_XXS, Q8_0 table, llama.cpp router):**
+
+| Test | Qwen4-35B-A3B IQ3_XXS | Fractal now (Qwen3.8-27B IQ4_XS) |
+|---|---|---|
+| Speed set, 8 long answers | **117.6 tok/s**, first word after 1.1 s | 75.4 tok/s (with MTP + n-gram drafting) |
+| Hard exam, check before each reply (26 tasks) | 21 of 26 | 23 of 26 (fixed 1, broke 3, p = 0.63) |
+| Hard exam, plain | stopped after 8 tasks (5 passed) | 21 of 26 |
+
+So it is about 1.6× faster and a little behind on the hard exam. The gap of 2 tasks is within chance, and the plain
+run never finished. Not a reason to switch yet; a reason to finish the test.
+
+**How each family was scored** (out of 100): fits the card and runs in our llama.cpp on Windows (20); coding kept
+against the full model, on real tests (25); tool calls kept (15); who made it and how well they tested (15);
+already measured here (10); speed (10); vision kept and a clean licence (5). Facts come from each model card (27
+read); every benchmark is the uploader's own, none independent.
+
+| # | Build (family) | What it is | Card part / fits 16 GB? | Evidence | Score |
+|---|---|---|---|---|---|
+| 1 | **ISTA-DASLab GSQ-RCO IQ3_XXS** | Smart mixed-bit quant from a university lab, with a paper | 14.03 GB, yes | LiveCodeBench v6 71.24 vs 70.86 full, Terminal-Bench 62.9 vs 61.8, DeepSWE 63.7 vs 62.8 (100.2 %); BFCL multi-turn 49.2 vs 56.5 (Ora's test); **run here** | **89** |
+| 2 | **Ora Computing 3.5bpw** | Smart quant, scale tuning | 14.0 GB, yes | Keeps 99.7 % overall; BFCL multi-turn 56.1 vs 56.5, MBPP+ 86.2 vs 87.0; tested in vLLM, not llama.cpp | **77** |
+| 3 | ISTA GSQ-RCO IQ3_S | Same lab, bigger | 15.11 GB, too tight with context on Windows | 98.4 %, LiveCodeBench 72.19 | 70 |
+| 4 | sergiogmn Cyber (GSQ-RCO IQ3_XXS) | Refusals removed, then ISTA's quant | 14.03 GB, yes | Tool calls 98.9 % vs 94.4 % stock (90 items), LiveCodeBench hard 12 vs 13 of 32 | 69 |
+| 5 | ISTA GSQ-RCO Q2_K_XL / IQ2_S | Same lab, smaller | 12.96 / 11.88 GB, yes, room for long context | 96.0 % / 95.3 %; Terminal-Bench drops 6–7 points | 68 |
+| 6 | UkisAI Swift (GSQ-RCO IQ3_XXS) | A fine-tune for agents, then ISTA's quant (the post's model) | 14.03 GB, yes | Full model: Terminal-Bench 70.1 → ~77.1, LiveCodeBench 65.0 → 72.2, 48 % less thinking; its quants have only a drift number (KLD 0.145); Q4_K_M loses 3.2 GPQA | 66 |
+| 7 | Cloudroom 2bit | Refusals removed, own 2-bit mix | 11.7 GiB, yes | HumanEval-50 96 %, Tool-Call-10 100 %: tiny tests | 58 |
+| 8 | unsloth UD quants | Plain trusted quants | Q2_K_XL fits; Q4 does not | No task scores (benchmarks "being finalized") | 55 |
+| 9 | nokeepai Unbound | Refusals removed and retuned | 23 GB main file, spills to RAM | Tool-Eval 87.0 → 91.7 on the full model only | 45 |
+| 10 | Basalt (STQ 16 GB pack, jesdga NVFP4) | Own engine format | Fits on a 5070 Ti in Basalt | 333.8 tok/s chat, 740.6 structured on a 5070 Ti; coding 62 of 76, tied with NVFP4; needs Linux and a Python server | 45 |
+| 11 | bartowski Q4_K_M and family | Plain trusted quants | ~22 GB, spills | Drift only (KLD) | 47 |
+| 12 | Strata packs | Own engine format (the post's engine) | Compact 11.5 GB | Speed claims only; outside engine | 44 |
+| 13 | ggml-org | llama.cpp's own reference quants | Sizes not given; Q4 spills | None | 43 |
+| 14 | AtomicChat / OpenUncensored / Heretic / OBLITERATED / abliterated (about 60 repos) | Refusals removed | Mostly Q4 (spills); GSQ copies fit | Drift numbers at most; no coding scores | 30–40 |
+| 15 | AgentionAI AP | Own quant layout | ~21–23 GB, spills | Drift against its own Q8 only | 36 |
+| 16 | AtomicChat Pi-LoRA | A fine-tune for agents | 21+ GB | Not stated | 35 |
+| 17 | Gryphe StyleTune | Writing-style fine-tune | Spills | Drift only; not our job | 30 |
+| 18 | LookAtMyQuant | Own runtime | 14.7 GB | Reasoning only, own engine | 30 |
+| 19 | NInfer | Own engine format | 19.6 GB, no | Speed only | 20 |
+| 20 | rico03 Claude-Opus distilled | Fine-tune on Claude answers | Q4 36 GB, spills | Admits reasoning loops, no scores, no vision | 20 |
+| 21 | DavidAU Turbo-Brilliance | Marketing claims | Q4 22 GB on card | None measurable | 20 |
+| 22 | Veloxy "A9B" | Changed to 9B active | 27+ GB | No method given | 20 |
+| — | Qwen official BF16 / FP8, MLX, NVFP4 for vLLM | Full model, Mac and server formats | 69 GB card part, or not llama.cpp | The yardstick, not a candidate | — |
+| — | RadixArk DFlash2 | A draft helper, not a model | — | Speeds up Basalt/tintero; not our llama.cpp | — |
+
+**What it means for Lattice:**
+- **Finish the test on the build already here first** (no download): the plain hard exam, all 26, and the Rust
+  exam with the compiler loop (156), against Fractal on the same tests. Speed is already known.
+- **Then Ora 3.5bpw, only if tool calls look weak.** Fractal's agent lives on multi-step tool calls, and that is
+  exactly where Ora beats ISTA (56.1 against 49.2). Its first file is 15.49 GB from huggingface.co/oracomputing;
+  it may share the n-gram table already here, which would save the 11.5 GB table download (to be checked first).
+- **Swift is the interesting third:** the only build claiming better agent coding than the full model, and the
+  post's own pick. Its gains were measured on the full model, not its small builds, so it needs our own test.
+- **Skip the refusal-removed builds** for Fractal: none shows coding scores, and Quartz's own no-refusals test
+  (14 Dec) gave empty answers to 18 of 20 questions.
+- **Engines:** Strata and Basalt beat llama.cpp on speed (Basalt 334–741 tok/s on this very card), but they are
+  outside, non-Rust engines; their ideas belong in `lattice-llm` (section 19).
+
+**How we did it:** read the post (14 Dec 2026); listed every Hugging Face model matching "Qwen4-35B" (200, by
+downloads); read the 27 most-used or most distinct model cards as text only (a helper pulled out sizes, engines,
+licences and benchmark numbers, `scratchpad\q4-facts.md`); grouped the rest by kind; scored each family on the
+rubric above; and found the unrecorded 9 Dec run in `Fractal\exam-kit\results` (`bench\speed-qwen4`,
+`general-hard\q4-qwen4`, `q4C-qwen4`) and `runtime\logs\qwen4-test.log`.
+
+**Proof.** The 9 Dec numbers are from those result files. Everything else is the uploaders' own testing, read and
+not repeated here. Nothing was downloaded.
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)

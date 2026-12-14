@@ -201,6 +201,9 @@ Speed and file size were unchanged (1.05 GB Q4_0, ~48–49 tok/s on CPU).
   of the time; unpacking 4-bit weights costs more (9.8 %). Unlike streaming for answering (AirLLM, which reads the
   whole model for every token), training sends each layer once per batch. The limit moves to the PC's own memory:
   a 27B in 4 bits is about 14 GB.
+  **Closer still (12 Dec 2026, read, not run):** Unsloth can now train from the GGUF file itself, with layers
+  streamed from memory and the SSD (section 19). On its tests, the 27B at 4 bits trains the same as full size. On paper
+  that means no 54 GB download and no Emerald, but it still needs an upgrade and a target worth training for.
 - **Weight-space programming** (a frontier model editing a small model's weights) was judged out of scope.
 - **Real language training** (for example Rust) would mean practice with the compiler plus tests as the judge, then a
   LoRA on the kept solutions.
@@ -1194,3 +1197,226 @@ rules failed to transfer. That is the open question here too: can a model of Ody
 - Not kept: no workshop session has run, so there is no tries file to compare.
 
 **The idea behind it:** [A harness optimiser with a memory of what was tried](13%20Techniques%2C%20explained.md#a-harness-optimiser-with-a-memory-of-what-was-tried), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Lessons and playbooks in the prompt](https://derwina-code.github.io/ai-academia/Study%20hub.html#lessons)
+
+
+## 19. Training straight on a GGUF file: Unsloth's GGUF training (read 12 Dec 2026; not run here)
+
+**In short:** Unsloth (the tool that already trains Ruby's brain) can now fine-tune a model *from the same compressed
+GGUF file that llama.cpp runs*. It does not need the full-size original. Parts that don't fit on the graphics card
+wait in the PC's memory, then on the SSD, and are sent to the card as they are needed. For the 27B model, Unsloth
+measured training on its 4-bit file going the same way as training on the full-size model.
+
+**Why this matters for Lattice:** until now, fine-tuning Fractal's 27B needed one of two things:
+- Emerald's V100s, or
+- a ~54 GB full-size download (sections 7 and 9; Fractal academia 3.19 and 3.49).
+
+On paper, this removes both. It trains on `Qwen3.8-27B-UD-IQ4_XS.gguf`, the 14.3 GB file Fractal already runs, on
+this PC's 16 GB card with 32 GB of memory. Nothing has been run here yet, and three things still stand in the way:
+- the installed Unsloth is too old for this;
+- it is Python;
+- there is still no training target that has beaten "no training" (sections 3 and 14).
+
+**How we heard of it.** The user sent Unsloth's post on X (12 Dec 2026, 01:15): "You can now train your own GGUF model
+locally! We made Qwen4 training possible on 8GB VRAM." It links the GitHub repository and a guide. Everything below
+is from that guide (read in full as Markdown) and the repository's README, read the same day.
+
+**How it works** (the guide's own description):
+1. **The file stays packed.** The model's weights stay in their 4-bit (or 2-bit, or 8-bit) GGUF blocks and are never
+   expanded to a full 16-bit copy. Each block is unpacked inside the maths kernel, only at the moment it is used.
+   These are Unsloth's own kernels, written in Triton, a language for writing graphics-card code.
+   - The first version did unpack everything to 16 bits. Keeping it packed cut the peak memory for a 4B model from
+     9.29 to 4.36 GB.
+2. **Only small add-on weights learn.** The base model stays frozen, and a LoRA adapter trains on top of it, as with
+   Ruby. Frozen weights also run as faster 8-bit (INT8) maths by default: 1.30× faster on an L4, 1.59× on an RTX 5090.
+3. **Automatic placement** (`offload_layers = "auto"`). Each layer goes to the fastest place with room:
+   - the graphics card first;
+   - then the PC's memory;
+   - then the SSD.
+4. **Hiding the wait.** Several layers are copied to the card ahead of time, in parallel with the work (prefetching).
+   Each offloaded layer is copied once per training step, not once per word. That is why it works for training but
+   not for answering: answering reads the whole model for every word (see AirLLM, Fractal academia 3.19).
+5. **Roughly what the card must hold:**
+   - the layer being worked on;
+   - three streaming slots;
+   - the output layer;
+   - the training memory.
+
+   The guide's figures:
+   - **About 5 to 6 GB** for the 27B, Qwen4-35B-A3B or Gemma 4 26B-A4B at 4 bits, with LoRA on attention and
+     1,024-token sequences.
+   - **About 16 to 19 GB** for the giant DeepSeek-V4.1-Flash and Inkling-2-Small, at 1 bit.
+   - Longer sequences, bigger batches and LoRA on the experts add to it.
+6. **The PC's memory matters most.** Once every offloaded layer fits in memory, more memory barely helps. A layer
+   left on the SSD is read twice per step. The guide says the setup works well with 32 GB or more of memory, even on
+   an 8 GB card.
+7. **Engram offloading** is for Qwen4, DeepSeek-V4.1-Flash and Qwen3.8-Flash-Next. These models carry a large lookup
+   table (the "engram"), and it can stream from the SSD during training.
+8. **The result is a small adapter file.** It is saved as a Q8_0 GGUF and loaded by llama.cpp with `--lora`, without
+   touching the base file. The guide reports:
+   - perplexity in llama.cpp with the adapter matches Unsloth's to within 0.14 %;
+   - a merged GGUF can be made directly, without a 16-bit copy. For a 4B on a T4 that took 150 s instead of 405 s,
+     with 0.26 GiB of extra memory instead of 4.3 GiB.
+
+**What they measured** (status C: Unsloth's own numbers):
+- **The test.** 40 steps of 1,024 tokens of Wikitext-2, with the same data, seed and LoRA (rank 16) for each run. They
+  compared the training loss step by step against the full-size BF16 run, and ran BF16 twice to show the noise.
+- **Qwen3.8-27B, Fractal's model, on one RTX PRO 6000 (96 GB):**
+
+| Run | Mean loss gap to BF16 | Gap in the last 10 steps | Eval-loss gap after | Peak VRAM |
+|---|---|---|---|---|
+| BF16 again (the noise) | 0.005 | −0.006 | −0.002 | 69 GB |
+| FP8 | 0.007 | −0.004 | +0.001 | 46 GB |
+| GGUF Q8_0 | 0.004 | −0.008 | +0.001 | 45 GB |
+| **GGUF UD-Q4_K_XL** (4-bit) | **0.006** | +0.006 | +0.003 | 36 GB |
+| NF4 (bitsandbytes, today's usual 4-bit training) | 0.016 | +0.024 | +0.022 | 35 to 39 GB |
+| GGUF UD-IQ2_XXS (2-bit) | 0.172 | +0.260 | +0.176 | 26 GB |
+
+  - So at 4 bits, the GGUF run sits inside the BF16 run's own noise, and is closer than NF4.
+  - At 2 bits it drifts clearly.
+  - In the headline figure, the 27B's eval loss after training was 1.966 at UD-Q4_K_XL and 1.965 at BF16.
+- **The 27B at different settings** (40 steps, LoRA r16 on every linear layer):
+
+| Run | Card | Memory on the card | Eval loss before → after | Seconds per step |
+|---|---|---|---|---|
+| BF16 | A100 80 GB | 51.0 GB after load | 2.049 → 1.965 | 0.61 |
+| GGUF UD-Q4_K_XL | A100 80 GB | 21.0 GB after load | 2.051 → 1.966 | 0.74 |
+| GGUF UD-Q4_K_XL | L4 24 GB | 19.5 GB peak | 2.051 → 1.964 | 4.71 |
+| NF4 | L4 24 GB | does not fit | — | — |
+| GGUF UD-IQ2_XXS | T4 16 GB | 13.8 GB peak | 2.219 → 2.156 | 23.9 |
+
+- **Fractal's exact file type (IQ4_XS) was not tested on the 27B.** On Inkling-2-Mini (60 steps, every quant listed),
+  UD-IQ4_XS ended at 1.948 against BF16's 1.951. That is inside BF16's spread across three seeds (1.947 to 1.951).
+- **Many cards.** They ran 20 short steps (rank 16, batch 2, 128 tokens) on each card. Seconds per step for the 27B at
+  1 bit (UD-IQ1_S):
+  - RTX 5090 on Windows 11: 0.54
+  - RTX 5090 on Linux: 2.15
+  - RTX 2080 Ti 11 GB: 1.31
+  - RTX 3090: 1.96
+
+  So even an 11 GB card trained the 27B. The RTX 5070 Ti was not tested.
+- **The speed-ups they list**, before → after:
+  - fused MoE maths: 1.43 → 0.88 s a step;
+  - faster start-up for the 27B on an L4: first step 729 → 216 s;
+  - layers loaded once per step: 4.6 → 3.0 s;
+  - moving offloaded layers into spare card memory: 35.8 → 20.8 s and 12.4 → 8.8 s.
+
+**What to take from it, and what to doubt:**
+- **The loss check proves faithfulness, not usefulness.** Matching BF16's loss on Wikitext over 40 steps shows the
+  packed-file training *runs the same as* full-size training. It says nothing about whether a fine-tune makes Fractal
+  better at anything. Our own runs say that part is the hard one:
+  - the LoRA on the helper gave no clear gain (section 3);
+  - Ruby's fine-tunes traded one skill for another (section 14).
+- **They are short, vendor-run tests.** Every run is 20 to 60 steps, and most were on data-centre cards. A real
+  fine-tune is hundreds of steps.
+- **One result looks odd.** The RTX 5090 was about 4× *faster* on Windows than on Linux (0.54 against 2.15 s for the
+  27B). The guide gives no reason, so it may come from different set-ups. Don't assume Linux (Emerald) is faster.
+- **Rules for using the adapter:**
+  - An adapter trained on a 4-bit file also works on the Q8_0 and BF16 versions.
+  - An adapter trained on a 2-bit file mostly fixes that file's rounding errors, so use it only on that file.
+  - Squeezing a merged model back down to a low bit count can round a small adapter away. Keep the adapter as a
+    separate file, or merge only at Q8_0 or BF16.
+- **The first step compiles the kernels.** That takes 1 to 4 minutes longer than later steps.
+
+**What it would take here** (estimates, not measured):
+- **The card.**
+  - Fractal's model server must be unloaded first, because it fills the card (15,748 of 16,303 MiB in use when
+    checked on 12 Dec).
+  - Games come first: a training run must pause for them and continue afterwards.
+- **Memory.** The file is 14.3 GB. Most layers would wait in memory alongside Windows and Studio, against 31.2 GB
+  usable. It should fit, but with little room to spare.
+- **Speed.** Probably a few seconds per step: the L4 (a slower card with more memory) did 4.71 s at 1,024 tokens. At
+  about 5 s a step, a 600-step run takes about an hour. It is an overnight Sleep job, not a chat-time one.
+- **Software.**
+  - The training folder (`Fractal\runtime\train`) has Unsloth 2026.11.2 and transformers 5.17.0. GGUF training
+    needs the newest Unsloth, transformers 5.18 or newer, and `gguf` 0.17 or newer. That upgrade is a download
+    and needs the user's yes, with its size.
+  - Install it inside that training folder with pip. Do not use the one-line web installer (`irm … | iex`), which
+    runs whatever the site serves.
+- **Licence.** The core library is Apache-2.0. The Unsloth Studio desktop app is AGPL-3.0. Lattice needs only the
+  library.
+- **Rust.** Training is the one part of Lattice still allowed to run on PyTorch and Unsloth, until the Rust trainer
+  (`Ruby\trainer`, on candle) works. That trainer is still a stub, as Ruby's academia 3.14 records. These are the
+  ideas to bring across:
+  - keep the base packed and unpack it inside the kernel;
+  - send layers with prefetching;
+  - copy each layer once per step.
+- **Serving the adapter.**
+  - Fractal's Rust server (`lattice-llm`) already passes an empty `lora` list to llama.cpp (`server.rs`).
+  - llama.cpp itself loads GGUF adapters.
+  - Not checked: whether `lattice-llm` can switch an adapter on per request.
+- **Emerald.** The V100 was not in Unsloth's tested list, and CUDA 13 dropped it (Fractal academia, the line on
+  compute capability 7.0). Emerald is still the place for long runs and full-size work. This makes this PC a place
+  to *prove* a fine-tune first.
+
+**A first proof, in order** (proposed, nothing run; each step needs the user's yes where it downloads or uses the card):
+1. **Upgrade.** Upgrade Unsloth in `Fractal\runtime\train` (name the download and its size first).
+2. **Smoke test.** Run 40 steps of 1,024 tokens on Fractal's own file, with Fractal unloaded and no game running.
+   Record peak card memory, peak PC memory and seconds per step. Pass if the loss falls as it did in their L4 run and
+   nothing spills to the SSD.
+3. **Load test.** Load the adapter in llama.cpp, then in `lattice-llm`. An adapter at strength 0 must give exactly
+   today's answers.
+4. **A real target, before any real run.** For example:
+   - Fractal's four weak spots on the hard exam;
+   - or fixing Rust compile errors from practice solutions that passed.
+
+   Judge it with the paired exam against today's Fractal, using held-out tasks. Keep it only if it wins.
+
+**Choosing the target (12 Dec 2026, from Fractal's saved exam answers; nothing run).** The user suggested "rust and
+logic skills". The saved answers point at logic, not Rust:
+- **The Rust coding exam (156 problems):**
+  - Plain Fractal (`r1`) failed 14. Only **1** of those was a compile error (`HumanEval_77_iscube`, mismatched
+    types). The other **13** compiled and ran, then gave the wrong answer: 12 against 20 on `choose_num`, a sorted
+    list in the wrong order on `sort_array`, a negative product where the spec wanted it positive on `multiply`.
+  - With the playbook (`r1-book`), 8 failed, all of them wrong answers.
+  - So Fractal writes Rust that the compiler accepts. What it misses is the detail of what was asked.
+- **The hard general exam:** the same pattern. Weak spot 1 is "stops at the tests it can see" (edge cases named in the
+  doc comment and never tried). Weak spot 4 is adding up by hand after listing correctly.
+- **The proposed target is "get the spec's details right" in Rust code:**
+  - every case the task names;
+  - signs, empty inputs and ties;
+  - counting with a tool instead of by eye.
+
+  It is narrow and countable, like the post's 18 MB Polish LoRA in 01 s19. "Logic" in general is too broad: a
+  broad fine-tune is where Ruby's skills traded against each other (section 14).
+- **Three conditions, each from an earlier lesson:**
+  1. **A new, harder held-out Rust exam to measure on.** The 156-problem exam is at its ceiling: 148 passed, so only
+     8 are left, and some of those have odd specs. A gain cannot show there. The new exam needs about 150–300
+     problems whose specs name edge cases, with hidden tests for each case, never used for training.
+  2. **Training data from where Fractal is weak, checked by tests.** It must not be its easy successes: a LoRA on
+     the helper's own easy practice answers taught nothing (section 3). Instead, Fractal tries each hard practice
+     problem many times overnight. Only the tries that pass hidden tests are kept, and only on problems it usually
+     fails. This is learning from its own successes, against fair controls (section 17). Failures that a later try
+     fixed can become before-and-after pairs.
+     - Keep the training answers Fractal's own. It keeps Lattice local, and Claude's terms restrict using its
+       outputs to train other models. Claude may write the exam problems and tests, which are not training data.
+  3. **Guards against trading skills away.** Use the existing sets: the hard general exam, the recall exam, and
+     `exam bench` gsm8k, math500 and arc. Set the bar before the run: a significant paired gain on the new Rust exam
+     (sign test), and no drop on any guard.
+
+**Proof for the target.**
+- Read: `Fractal\exam-kit\results\r1.jsonl` (14 failures, 1 compile error) and `r1-book.jsonl` (8 failures, 0
+  compile errors), counted by their `verdict` field.
+- The weak spots: Fractal academia 3.67 (`exam-kit\results\general-hard\h0.jsonl`, `h0H.jsonl`).
+- The guard sets: `Fractal\exam-kit\data\public\SOURCES.md` (GSM8K 1,319, MATH-500 500, ARC-Challenge 1,172).
+
+**How we know.**
+- The method, every number, the code and the export rules: "Unsloth, *Train and Fine-tune GGUFs*,
+  unsloth.ai/docs/get-started/fine-tuning-llms-guide/gguf-training" (read 12 Dec 2026 as Markdown, in full; S, its
+  numbers C).
+- The licence and the latest release ("Qwen4 GGUF training + Monitor"): the unslothai/unsloth README on GitHub, read
+  12 Dec 2026 (S).
+- The post: Unsloth AI on X, 12 Dec 2026 (R).
+- What is installed and the file sizes: checked on this PC on 12 Dec 2026 (the training folder's package list, the
+  model folder, `nvidia-smi`).
+- Earlier results it builds on: sections 3, 7, 9 and 14 here; Fractal academia 3.13, 3.19 and 3.49; Ruby academia
+  3.14.
+
+**Proof.**
+- Nothing installed, run or measured. This is reading only.
+- Checked on disk: `Fractal\models\Qwen3.8-27B-UD-IQ4_XS.gguf` (14,252,845,984 bytes);
+  `Fractal\runtime\train\Lib\site-packages` (unsloth 2026.11.2, unsloth_zoo 2026.11.2, transformers 5.17.0,
+  torch 2.14.1+cu130, triton_windows 3.9.0); `Fractal\rust\parts\lattice-llm\src\server.rs` (the empty `lora` list);
+  `Ruby\trainer\Cargo.toml` (the Rust trainer's description).
+- Not kept: a copy of the guide (read online; the address above is the reference).
+
+**The idea behind it:** [LoRA fine-tuning](https://derwina-code.github.io/ai-academia/Study%20hub.html#lora), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)

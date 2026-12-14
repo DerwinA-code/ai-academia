@@ -86,6 +86,43 @@ On a full 16 GB card, the vision projector on the GPU forced the main model's co
 
 **The idea behind it:** none of the listed techniques; recognise screens from evidence on the screen and distrust anything the UI did not write.
 
+### 3.1 A 2B vision model as a button finder: finds icons, often wrong (GrindPilot, 4 Dec 2026; Measured, opt-in)
+
+OCR can't find a button that has no words, such as a gear, an envelope or an arrow. GrindPilot tried a small
+vision-language model, Qwen3-VL-2B (Q4_K_M, 1.1 GB plus a 445 MB picture encoder, llama.cpp). It was asked "where is
+the settings button (gear icon)?" and answered with a point. The test was 40 hand-marked buttons (25 icons, 15 text)
+on 7 saved pictures from Zenless Zone Zero and Melvor Idle.
+
+| Way (RTX 5070 Ti) | Icons found | Icons wrong | Text found | Text wrong | Time (median) |
+|---|---|---|---|---|---|
+| OCR alone, nothing taught | 0 of 25 | 0 | 6 of 15 | 1 | instant |
+| "Say if it's there first" | 5 of 25 | 2 | 10 of 15 | 0 | 1.4 s |
+| Always point | 15 of 25 | 10 | 12 of 15 | 3 | 0.7 s |
+| **Always point, then a yes/no check on a close-up** (adopted) | **15 of 25** | **7** | **12 of 15** | **0** | **1.6 s (worst 3.3 s)** |
+| The same with 256 picture tokens | 5 of 25 | 12 | 11 of 15 | 3 | 0.9 s |
+
+- **Asking "is it there?" first makes a small model timid.** It found a third as many icons. Letting it always point
+  and checking afterwards found three times more.
+- **The model's own yes/no check is a weak filter.** It removed 6 of 13 wrong icon answers on the graphics card, but
+  1 of 11 on the processor, where slightly different arithmetic flips a few answers. About 1 in 3 accepted icon
+  answers is still wrong.
+- **Fewer picture tokens wreck it.** Shrinking the picture to save time cut icons from 15 to 5.
+- **On a processor it is far too slow:** 14 of 25 icons at a median of 19 s (worst 30 s), against a 3-second target.
+- **Naming icons** ("what does this button do?") was right 12 of 25 times, judged generously, so it isn't used.
+- **Not a fair final score.** The way of asking was chosen on the same 40 questions, so new pictures are needed.
+- Kept as an opt-in fallback, off by default, used only when nothing else finds a button. Every point it gives
+  still passes the spending guard, which now reads the words under the point first (03, section 8.1).
+
+**How we know.**
+- GrindPilot documentary chapter 27, `D:\Games\HoYoPlay\games\Grind Pilot\grind pilot documentary\27 A small vision model that finds buttons.md` (both tables, the check, naming icons); its record `D:\Games\HoYoPlay\games\Grind Pilot\docs\ACADEMIA.md` 3.27.
+
+**Proof.**
+- Code: `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs\crates\gp-agent\src\vision.rs`, `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs\crates\gp-app\src\groundbench.rs`; the model files in `D:\Games\HoYoPlay\games\Grind Pilot\models`.
+- Check it yourself: `cargo test -p gp-brain --test look` (the fallback with a pretend model, no GPU). Re-running the scores needs the model and `grindpilot ground-bench`.
+- Not kept: the answer key and the bench's output files are not in the project folder (the pictures are the player's own screenshots). The numbers are from chapter 27.
+
+**The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Quantisation and the VRAM budget](https://derwina-code.github.io/ai-academia/Study%20hub.html#vram)
+
 
 ## 4. Pictures and video on the same card (measured)
 

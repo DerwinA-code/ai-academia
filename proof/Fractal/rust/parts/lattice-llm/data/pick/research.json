@@ -1,0 +1,279 @@
+{
+ "job": "research-category",
+ "kind": "classify",
+ "task": "Sort the research question into exactly one category.",
+ "labels": [
+  {
+   "name": "general",
+   "desc": "anything else: an overview, news, an explanation or background"
+  },
+  {
+   "name": "product",
+   "desc": "choosing something to buy: the best or a recommended product"
+  },
+  {
+   "name": "compare",
+   "desc": "weighing two or more named options against each other"
+  },
+  {
+   "name": "howto",
+   "desc": "how to do or set up something, step by step"
+  },
+  {
+   "name": "factcheck",
+   "desc": "checking whether a claim is true"
+  }
+ ],
+ "cases": [
+  {
+   "input": "what is happening with AI regulation in australia",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "history of the nintendo 3ds homebrew scene",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "how does the NBN work",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "what is retrieval augmented generation",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "latest news about rust 2026 edition",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "what is the state of open source voice cloning",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "overview of mixture of experts models",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "why are gpu prices so high this year",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "what do experts say about creatine and tendons",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "the story behind the godot engine",
+   "answer": "general",
+   "source": "written"
+  },
+  {
+   "input": "best gpu for local llms under 1500 aud",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "which mechanical keyboard should i get for coding",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "good budget webcam for streaming",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "what smart ring tracks sleep best",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "recommend a quiet pc case fan",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "top adjustable dumbbells for a small apartment",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "which nas should i buy for a home media server",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "a good 4k monitor for coding and gaming",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "what headphones are best for long calls",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "which ssd should i buy for a games drive",
+   "answer": "product",
+   "source": "written"
+  },
+  {
+   "input": "rtx 5070 ti vs rx 9070 xt for llama.cpp",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "llama.cpp or vllm for a single gpu",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "godot vs unreal for a small rts",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "differences between qwen and gemma models",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "tailscale versus zerotier",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "pocket tts compared to piper",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "ddr5 6000 or 6400 for a ryzen 7600",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "is ubuntu or fedora better for an ai server",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "rust or c++ for a game engine",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "xiaomi band 11 against garmin vivosmart",
+   "answer": "compare",
+   "source": "written"
+  },
+  {
+   "input": "how to set up tailscale on ubuntu",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "step by step guide to flashing a bios",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "how do i fine tune a model with unsloth",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "install cuda on ubuntu 24.04",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "how can i make my pc fans quieter",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "getting started with godot 4 gdextension in rust",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "how to back up my android phone to my pc",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "setting up a pull up bar safely in a doorway",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "how to stretch to touch my toes",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "make windows use less ram",
+   "answer": "howto",
+   "source": "written"
+  },
+  {
+   "input": "is it true that undervolting a gpu makes it last longer",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "do you really lose muscle if you skip a week",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "is it a myth that more vram always means faster ai",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "does dark mode actually save battery on oled",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "claims that ai models are conscious, are they right",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "is it true chatgpt was trained on all of reddit",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "did nvidia stop making the 4090",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "do magnets damage ssds",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "is it false that 8gb ram is enough in 2026",
+   "answer": "factcheck",
+   "source": "written"
+  },
+  {
+   "input": "fact check: rust is always faster than c++",
+   "answer": "factcheck",
+   "source": "written"
+  }
+ ]
+}

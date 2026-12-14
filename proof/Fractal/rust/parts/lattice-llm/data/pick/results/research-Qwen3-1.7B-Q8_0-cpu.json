@@ -1,0 +1,416 @@
+{
+ "summary": {
+  "set": "data/pick/research.json",
+  "model": "E:/Project Lattice/Fractal/models/phone/experts/Qwen3-1.7B-Q8_0.gguf",
+  "device": "cpu",
+  "cases": 50,
+  "right": 44,
+  "sure_at": 0.7,
+  "sure": 47,
+  "sure_right": 43,
+  "median_ms": 363.0,
+  "load_s": 0.3
+ },
+ "rows": [
+  {
+   "input": "what is happening with AI regulation in australia",
+   "answer": "general",
+   "got": "general",
+   "p": 1.0,
+   "ms": 1149.0,
+   "ok": true
+  },
+  {
+   "input": "history of the nintendo 3ds homebrew scene",
+   "answer": "general",
+   "got": "general",
+   "p": 1.0,
+   "ms": 360.0,
+   "ok": true
+  },
+  {
+   "input": "how does the NBN work",
+   "answer": "general",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 352.0,
+   "ok": false
+  },
+  {
+   "input": "what is retrieval augmented generation",
+   "answer": "general",
+   "got": "factcheck",
+   "p": 0.688,
+   "ms": 341.0,
+   "ok": false
+  },
+  {
+   "input": "latest news about rust 2026 edition",
+   "answer": "general",
+   "got": "general",
+   "p": 1.0,
+   "ms": 377.0,
+   "ok": true
+  },
+  {
+   "input": "what is the state of open source voice cloning",
+   "answer": "general",
+   "got": "general",
+   "p": 0.99,
+   "ms": 370.0,
+   "ok": true
+  },
+  {
+   "input": "overview of mixture of experts models",
+   "answer": "general",
+   "got": "general",
+   "p": 1.0,
+   "ms": 353.0,
+   "ok": true
+  },
+  {
+   "input": "why are gpu prices so high this year",
+   "answer": "general",
+   "got": "general",
+   "p": 1.0,
+   "ms": 378.0,
+   "ok": true
+  },
+  {
+   "input": "what do experts say about creatine and tendons",
+   "answer": "general",
+   "got": "factcheck",
+   "p": 0.996,
+   "ms": 378.0,
+   "ok": false
+  },
+  {
+   "input": "the story behind the godot engine",
+   "answer": "general",
+   "got": "general",
+   "p": 1.0,
+   "ms": 328.0,
+   "ok": true
+  },
+  {
+   "input": "best gpu for local llms under 1500 aud",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 375.0,
+   "ok": true
+  },
+  {
+   "input": "which mechanical keyboard should i get for coding",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 364.0,
+   "ok": true
+  },
+  {
+   "input": "good budget webcam for streaming",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 318.0,
+   "ok": true
+  },
+  {
+   "input": "what smart ring tracks sleep best",
+   "answer": "product",
+   "got": "product",
+   "p": 0.785,
+   "ms": 350.0,
+   "ok": true
+  },
+  {
+   "input": "recommend a quiet pc case fan",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 317.0,
+   "ok": true
+  },
+  {
+   "input": "top adjustable dumbbells for a small apartment",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 366.0,
+   "ok": true
+  },
+  {
+   "input": "which nas should i buy for a home media server",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 373.0,
+   "ok": true
+  },
+  {
+   "input": "a good 4k monitor for coding and gaming",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 363.0,
+   "ok": true
+  },
+  {
+   "input": "what headphones are best for long calls",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 354.0,
+   "ok": true
+  },
+  {
+   "input": "which ssd should i buy for a games drive",
+   "answer": "product",
+   "got": "product",
+   "p": 1.0,
+   "ms": 388.0,
+   "ok": true
+  },
+  {
+   "input": "rtx 5070 ti vs rx 9070 xt for llama.cpp",
+   "answer": "compare",
+   "got": "compare",
+   "p": 1.0,
+   "ms": 446.0,
+   "ok": true
+  },
+  {
+   "input": "llama.cpp or vllm for a single gpu",
+   "answer": "compare",
+   "got": "compare",
+   "p": 0.775,
+   "ms": 386.0,
+   "ok": true
+  },
+  {
+   "input": "godot vs unreal for a small rts",
+   "answer": "compare",
+   "got": "compare",
+   "p": 1.0,
+   "ms": 344.0,
+   "ok": true
+  },
+  {
+   "input": "differences between qwen and gemma models",
+   "answer": "compare",
+   "got": "compare",
+   "p": 1.0,
+   "ms": 352.0,
+   "ok": true
+  },
+  {
+   "input": "tailscale versus zerotier",
+   "answer": "compare",
+   "got": "compare",
+   "p": 1.0,
+   "ms": 366.0,
+   "ok": true
+  },
+  {
+   "input": "pocket tts compared to piper",
+   "answer": "compare",
+   "got": "compare",
+   "p": 1.0,
+   "ms": 361.0,
+   "ok": true
+  },
+  {
+   "input": "ddr5 6000 or 6400 for a ryzen 7600",
+   "answer": "compare",
+   "got": "product",
+   "p": 0.985,
+   "ms": 486.0,
+   "ok": false
+  },
+  {
+   "input": "is ubuntu or fedora better for an ai server",
+   "answer": "compare",
+   "got": "compare",
+   "p": 0.987,
+   "ms": 385.0,
+   "ok": true
+  },
+  {
+   "input": "rust or c++ for a game engine",
+   "answer": "compare",
+   "got": "general",
+   "p": 0.947,
+   "ms": 363.0,
+   "ok": false
+  },
+  {
+   "input": "xiaomi band 11 against garmin vivosmart",
+   "answer": "compare",
+   "got": "compare",
+   "p": 1.0,
+   "ms": 388.0,
+   "ok": true
+  },
+  {
+   "input": "how to set up tailscale on ubuntu",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 335.0,
+   "ok": true
+  },
+  {
+   "input": "step by step guide to flashing a bios",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 335.0,
+   "ok": true
+  },
+  {
+   "input": "how do i fine tune a model with unsloth",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 385.0,
+   "ok": true
+  },
+  {
+   "input": "install cuda on ubuntu 24.04",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 389.0,
+   "ok": true
+  },
+  {
+   "input": "how can i make my pc fans quieter",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 338.0,
+   "ok": true
+  },
+  {
+   "input": "getting started with godot 4 gdextension in rust",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 383.0,
+   "ok": true
+  },
+  {
+   "input": "how to back up my android phone to my pc",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 381.0,
+   "ok": true
+  },
+  {
+   "input": "setting up a pull up bar safely in a doorway",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 364.0,
+   "ok": true
+  },
+  {
+   "input": "how to stretch to touch my toes",
+   "answer": "howto",
+   "got": "howto",
+   "p": 1.0,
+   "ms": 334.0,
+   "ok": true
+  },
+  {
+   "input": "make windows use less ram",
+   "answer": "howto",
+   "got": "factcheck",
+   "p": 0.572,
+   "ms": 341.0,
+   "ok": false
+  },
+  {
+   "input": "is it true that undervolting a gpu makes it last longer",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 384.0,
+   "ok": true
+  },
+  {
+   "input": "do you really lose muscle if you skip a week",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 0.968,
+   "ms": 359.0,
+   "ok": true
+  },
+  {
+   "input": "is it a myth that more vram always means faster ai",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 378.0,
+   "ok": true
+  },
+  {
+   "input": "does dark mode actually save battery on oled",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 349.0,
+   "ok": true
+  },
+  {
+   "input": "claims that ai models are conscious, are they right",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 359.0,
+   "ok": true
+  },
+  {
+   "input": "is it true chatgpt was trained on all of reddit",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 361.0,
+   "ok": true
+  },
+  {
+   "input": "did nvidia stop making the 4090",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 0.54,
+   "ms": 319.0,
+   "ok": true
+  },
+  {
+   "input": "do magnets damage ssds",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 361.0,
+   "ok": true
+  },
+  {
+   "input": "is it false that 8gb ram is enough in 2026",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 432.0,
+   "ok": true
+  },
+  {
+   "input": "fact check: rust is always faster than c++",
+   "answer": "factcheck",
+   "got": "factcheck",
+   "p": 1.0,
+   "ms": 360.0,
+   "ok": true
+  }
+ ]
+}

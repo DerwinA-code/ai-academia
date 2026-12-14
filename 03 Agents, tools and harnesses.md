@@ -311,6 +311,54 @@ checked scripts and skills are where agent gains come from.
 
 **The idea behind it:** [The agent tool loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden)
 
+### 8.1 Teaching each game less (GrindPilot, 19 Nov – 12 Dec 2026)
+
+The question: how little does a player have to teach a game agent? A research pass found that no ready-made agent
+fits a small local budget, and that **a model-free loop over a graph of screens beats a big model deciding every
+click**, at about a hundredth of the model calls (Claim, the research report below). GrindPilot followed its
+15-item roadmap. What held beyond one game:
+
+- **Use other projects' knowledge as data, behind your own guard** (Adopted). Community bots (MaaFramework, March7th,
+  OneDragon, ALAS/StarRailCopilot) have already mapped many games' screens. Read their files as data and never run
+  their code. GPL projects are data only, and their data is never shipped. Every imported step still passes the
+  agent's own spending guard.
+- **Build the safety layer before the autonomy** (Adopted). It was item 1, before any exploring: a pattern for
+  real-money prices, guard words in four languages, spending dialogs, and "a counter went down" counted as spending.
+  The explorer stops at once when any of these happen and never presses that button again.
+- **A guard must read what it is guarding** (Found, 4 Dec 2026; fixed). The check for purchase words under a point
+  used only text already read, so on a screen not yet read it saw nothing and let the click through. Fix: read the
+  screen first. The gap showed up only when a vision model started proposing bare points.
+- **Rules beat a small model at pulling tasks out of a guide** (Measured, Not adopted). On held-out guide pages, the
+  rules and Qwen3-1.7B (CPU) both found 5 of 5 tasks. The model also made up 8 buttons and gave 7 wrong start
+  screens; 1 of its 9 drafts was usable. The rules took 1.6 s for 11 pages, the model about 11 minutes. A small
+  model answers every question, even when the honest answer is "none".
+- **Learn routines and skills from the player's own play, and let them go stale on purpose** (Built; not yet
+  measured on real days). A group of steps seen on 3 different days becomes a routine. A task that fails 3 times in
+  a row is set aside, and the next recording relearns it. "Three" is a guess.
+- **Prefer precision when labelling screens** (Measured). Typing screens from their words (mail, missions, shop,
+  gacha) got 5 of 11 typed screens right on a held-out Zenless profile and correctly left 104 of 105 others alone.
+  A wrong label costs more than a missing one, because a "gacha" label keeps the explorer out.
+- **Learn what each button does, and grade it against "nothing changes"** (Built, 12 Dec 2026; measured only on a
+  made-up game). After each press, the table records which screen came next, which numbers went up or down, and
+  which words appeared. On a simulated idle game it predicted 94 % of presses, against 83 % for the screen map alone
+  and 20 % for "nothing changes" (83 / 77 / 14 % with idle income). It is trusted only after 20 graded presses
+  that beat that baseline. It is the cheap form of a world model (Claim, the Minecraft research below).
+- **What is missing is footage, not models** (Found, 5 Dec 2026). A UI detector and learning from video both need
+  pictures of menus from several games. About 70 pictures from 2 games exist, and the player's 18 game videos are
+  all in-match play.
+
+**How we know.**
+- Importers: GrindPilot documentary chapter 21 and chapter 22, section "Other projects' screen maps". Safety layer, frontier explorer, screen identity, lexicon: chapter 22. Routines: 23. Skills: 24. Screen types: 25. Guide-to-plan: 26. The guard gap: 27. Footage: 28. Effect table: 29. All in `D:\Games\HoYoPlay\games\Grind Pilot\grind pilot documentary\`.
+- The roadmap and the "hundredth of the model calls" claim: `D:\Games\HoYoPlay\games\Grind Pilot\reports\Zero teaching game agents.md`. World models and verify-before-keep: `D:\Games\HoYoPlay\games\Grind Pilot\reports\Minecraft lessons for GrindPilot.md`.
+- Full sections with steps and proof: GrindPilot's record `D:\Games\HoYoPlay\games\Grind Pilot\docs\ACADEMIA.md`, 3.21–3.31.
+
+**Proof.**
+- Code: `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs\crates\gp-core\src\effects.rs`, `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs\crates\gp-core\src\guideplan.rs`, `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs\crates\gp-brain\src\explore.rs`
+- Check it yourself: `cargo test -p gp-core --test effects_bench -- --nocapture` and `cargo test -p gp-brain --test guide_plan` (from `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs`, after `source build-env.sh`).
+- Not kept: the model's guide-plan answers. The numbers are from chapter 26.
+
+**The idea behind it:** [Prompt injection and command guards](https://derwina-code.github.io/ai-academia/Study%20hub.html#guards), [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [The agent tool loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
 
 ## 9. Mail and calendars
 
@@ -661,3 +709,325 @@ in time or energy. Some results come from a single run.
 - Nothing installed or measured; reading only.
 
 **The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+## 17. A cloud planner with a local worker: Claude hands the coding to a local Qwen (read 11 Dec 2026; not tried here)
+
+**In short:** this is close to Lattice's own goal. A paid cloud model does the planning and checking; a free local
+model does the heavy writing. The poster says the cloud share fell to about 8 % of a five-hour Claude Pro limit.
+It is one person's report, not a measurement, and it leaves out the risky part: what the local worker is allowed
+to touch. Worth one measured trial with Fractal as the worker.
+
+**What they did.**
+- **Planner:** Claude Fable 5.2 in Claude Code. It splits the job, hands out pieces and reviews what comes back.
+- **Worker:** Qwen 4 35B (4-bit) on their own machine, about 80 tok/s, reached through their own MCP server (the
+  plug-in standard Claude Code uses for outside tools). Twelve workers ran at once.
+- **Result they report:** a whole app in 15–20 minutes, 1,728,000 tokens in all, about 8 % of their five-hour limit.
+  An earlier post did the same with Gemini 4 Neon as planner and claimed about 4 times less usage.
+
+**Why it saves.** The cloud model's cost grows with every word it writes and reads. Writing code, running tests and
+fixing errors is most of those words. Moving them to a local model leaves the cloud model only the short, hard parts:
+the plan and the review.
+
+**What it leaves out.**
+- **Safety.** A reply to the post asks it directly: the planner still reads every result, and a local worker that
+  can write files or run commands can also delete things. For Lattice the worker would have to run inside the same
+  rules as Fractal today: the rules file, the action gate, and the audit log.
+- **Quality.** No test of the result is shown. A planner reviewing a worker's code catches some mistakes, not all.
+- **The numbers.** One run, self-reported, on a Mac with tuned settings (oMLX). Not repeatable from the post.
+
+**What it means for Lattice.**
+- **Fractal is already the worker this needs.** The local model, its tools, the rules and the audit log exist. What's
+  missing is a small MCP server that lets Claude Code hand a task to Fractal and get the result back. It would be a
+  Rust piece, like the rest.
+- **It moves Lattice toward no subscription, a step at a time.** Today Claude does the work and Fractal learns. With
+  this, Fractal does more of the work and Claude only plans and checks. Later Fractal (or Odysseus) could plan too.
+- **One card, one worker.** The 5070 Ti runs one 27B at a time, so twelve workers at once isn't possible here. Several
+  turns in a row on the same model, or batching in lattice-llm, is the realistic form. Emerald's cards could add more.
+- **The trial, if wanted:** the same coding task done twice, once by Claude alone and once by Claude planning with
+  Fractal writing. Compare: the hard exam's hidden tests pass or not, Claude usage, and wall-clock time.
+- **11 Dec 2026: moved to Emerald** (the owner: "set this up for volta instead"). Emerald will be the worker, running
+  Qwen4-35B-A3B on its two V100s, so the 5070 Ti stays free for games and Fractal. The plan and the test are item 19 of
+  Emerald academia Part 7's saved-up list.
+
+**How we know.**
+- "bebu (@bebuu_ai), post on X, 10 Dec 2026 (x.com/bebuu_ai/status/2130652983771938954)" and their earlier posts of
+  5, 7 and 9 Dec (R). Their full article was not opened. The numbers are theirs, not checked.
+- The reply on safety: "Nav (@xnavkum), reply on X, 10 Dec 2026" (R).
+
+**Proof.**
+- Nothing built or measured; reading only.
+
+**The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+## 18. Habits that make a newer model slower and dearer: Anthropic's harness audit (read 11 Dec 2026; not run here)
+
+**In short:** real, and from Anthropic itself (a playbook by Lance Martin, 8 Dec 2026), though the reel oversells it
+("admitted", "25,000 bookmarks", a "DM you the skill" funnel). The commands are built into Claude Code; nothing needs
+to be sent or downloaded. The rules are measured on Claude models on a toy support-desk test, so for Fractal (a Qwen
+model) they are ideas to measure, not facts.
+
+**The nine habits, and what to do instead** (Anthropic's numbers, on a 44-ticket test):
+1. **"Double-check your work" rituals.** Check against a clear finish line instead, send back the exact failure, limit
+   retries. One ritual cost 23 % more for no gain.
+2. **A reviewer after every step.** One check at the end. A reviewer on every tool call cost 89 % more for no gain.
+3. **Forced thinking scaffolds** (brainstorm tags, think tools). Use the model's own thinking.
+4. **Step-by-step orders.** Give the goal, the reason and the finish line; dictate steps only where order matters.
+   Claude Code itself cut over 80 % of its system prompt with no measurable loss on coding tests.
+5. **Many narrow tools.** Prefer a few general ones (a shell); keep narrow ones only to enforce a boundary.
+6. **Forced sub-agents with fixed roles.** Offer delegation, don't require it. Requiring it cost 55 % more. A single
+   agent using skills often beat a fixed team of specialists.
+7. **Budgets too small for the task.** Show the real budget. A 6,000-token cap finished 37 of 90 late tickets;
+   40,000 finished 90 of 90.
+8. **No sense of time.** Show the elapsed time against the real limit.
+9. **Shouting** (IMPORTANT, MUST, "be extra careful"). Use the effort setting. "Be extra careful" cost 11 % more.
+
+Overall, fixing eight planted habits cut cost 23 % (2.23 to 1.72 cents a ticket) and raised accuracy 99.1 % to 99.9 %.
+Anthropic calls this "illustrative" because they planted the habits themselves, and says to measure before and after.
+
+**The audits.** `/doctor prompt-audit` (typed by the owner in Claude Code) checks CLAUDE.md files and skills for
+instructions written for older models. `/claude-api prompt-audit` and `/claude-api harness-audit` check a home-made
+agent's prompts and code. A summary site says they propose a diff rather than editing; the primary page doesn't say.
+
+**What it means for Lattice.**
+- **The Emerald planner-worker plan (section 17) changes:** the Emerald tool is offered, not required; the task carries
+  its finish line (tests); one check at the end; a real budget; and the trial adds a run where Claude may ignore the
+  tool. Written into Emerald academia Part 7, item 19.
+- **The bebu setup in section 17 breaks rule 6** (a fixed planner and a fixed worker, delegation always). Its saving
+  comes from the worker being free, which Anthropic's test didn't cover, so ours must measure both.
+- **ABOUT ME.md (Lattice's CLAUDE.md)** could be checked with `/doctor prompt-audit`. Its "Hard rules" are boundaries,
+  which the guide keeps; any "always/never" that is only emphasis could go. Nothing changed without the owner's yes.
+- **Fractal's own Studio prompt and agent loop** break some of these too (a fixed step budget, playbook steps). Since
+  Fractal is not a Claude model, each change would be one measured trial on the hard exam, like any other.
+
+**How we know.**
+- How we heard of it: "stridejosh.ai and joshfpocock, Instagram reel, 10 Dec 2026 (instagram.com/reel/DgxH4rxunr3)" (R).
+- The playbook: "Lance Martin, *Unhobbling agent harnesses*, Anthropic, 8 Dec 2026 (claude.dev/blog/unhobbling-agent-harnesses)" (S).
+- Third-party summary, used only for the diff detail: "AgentsPulse, 9 Dec 2026 (agentspulse.github.io/tutorials/unhobbling-agent-harnesses)" (R).
+
+**Proof.**
+- Nothing run or measured here; reading only.
+
+**The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+## 19. Claude Code's advisor: a cheaper model codes, a stronger one advises (read 11 Dec 2026; not turned on here)
+
+**What the reel said.** brainbiteshqq (Instagram, 11 Dec 2026): stop running Opus on every task. Set `/model sonnet`, then `/advisor opus`, and put subagents on Haiku. Opus only steps in for the plan, a bug that keeps coming back and the final check. Comment "ADVISOR" for a guide (a DM funnel; not needed).
+
+**What is true (checked in Anthropic's docs).**
+- `/advisor` is real and labelled experimental. The main model calls the advisor as a tool; the advisor sees the whole conversation and answers with advice.
+- Claude decides when to call it. Planning, a repeated error and the final check are the typical moments, not fixed rules as the reel says. There is no setting to force or cap calls.
+- Each advisor call is billed at the advisor's rates and counts toward plan limits.
+- Allowed pairs include Sonnet 5.5 with an Opus advisor and Haiku 5.5 with an Opus advisor. Subagents inherit the advisor.
+- Subagent model: the `model:` line in an agent file, or `CLAUDE_CODE_SUBAGENT_MODEL` (in the settings `env` block). The built-in Explore and Plan agents ignore the variable.
+- Anthropic's only measured number: Sonnet at medium effort with an Opus advisor matched Sonnet at default effort, at lower cost, on coding tasks. There is no number comparing it with Opus alone.
+
+**What it means for Lattice.**
+- It can stretch the owner's Claude limit: the owner's choice of main model in the app, `/advisor opus`, and subagents on Haiku. Untested on the owner's own work.
+- The same shape fits Lattice later: Fractal (Qwen) as the coder that calls a stronger model only when stuck. That is the reverse of Emerald item 19 (Claude plans, Emerald writes); both would need the same measured test.
+
+**Proof.**
+- Nothing run or measured here; reading only.
+
+**The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+**11 Dec 2026, turned on (the owner: "Yes, set Haiku").** `CLAUDE_CODE_SUBAGENT_MODEL=haiku` added to the `env` block of the owner's Claude Code user settings (backup `settings.bak-haiku.json` beside it), plus a Haiku `Explore` agent in the user agents folder (read-only tools). Takes effect in new sessions. The main model and `/advisor` stay the owner's choice. Not yet measured on Lattice work.
+
+## 20. rea-video: take any video apart shot by shot (read 13 Dec 2026; not installed)
+
+**What it is** (its GitHub page, JuneYaooo/rea-video, Apache-2.0, about 18,000 stars; the owner sent a screenshot of
+it on 13 Dec 2026). A command-line tool plus an agent skill for Claude Code and Codex. Give it a video file and it
+splits it into shots and says, for each shot, whether it was filmed, AI-generated, an avatar, 3D, code-made motion
+graphics or a screen recording, then how to remake it. It also reads:
+- the captions, with start and end times (exports SRT/ASS), colour and how the text comes in;
+- the cuts and their pace, and whether they land on the beat;
+- the audio: human or AI voice, AI or library music, its BPM, and where each sound effect lands.
+
+It writes two outputs: a report (HTML or PDF) for a person, and **VIDEO.md**, a layered file an AI reads one layer
+at a time, so it only spends tokens on what a question needs. Code-made videos come back as a plan for a Remotion
+project; 3D ones as a choice between a video model and Blender or Three.js code.
+
+**What it needs.** ffmpeg and Python 3.10 or newer. Optionally a video model's endpoint and key (Gemini or Doubao)
+for better calls on whether a shot is real or AI. Without one, an agent that can see pictures checks the uncertain
+frames itself.
+
+**What to doubt.**
+- **Its own examples show the offline tools getting it wrong:** they called 35% of a real unboxing video AI after
+  platform compression, until the agent's review brought it to 97% live. So its "filmed or AI" calls are a guide,
+  not proof.
+- **The examples are its makers' own.**
+- **The repository warns about a scam crypto token** using its name. The tool itself isn't involved.
+
+**For Lattice.**
+- **The brand channel, the best fit.** It could take apart a short the owner admires to learn its structure: shot
+  lengths, caption style, cut pace against the beat, how the voice and music sit. It could also check our own reels
+  before posting. That fits "audience first". It only works on video files we have; YouTube stays notes only and
+  Instagram read only, so nothing is downloaded from them.
+- **Claude side, not Fractal.** It's Python, which Lattice no longer adds. As a Claude Code plugin it would sit with
+  Animate on Claude's side. Fractal's own version, if it proves useful, would be rebuilt in Rust (Fractal academia
+  rule, 1 Dec 2026).
+- **No cloud key.** Lattice stays local, and Claude can check the uncertain frames itself.
+- **The VIDEO.md idea** (layered notes that an AI reads only as deep as it needs) could suit Fractal's Brain notes for
+  long files too, but that's untested.
+
+**The test, if the owner says yes to the download:** break down one of our own reels and one short the owner
+picks (a file they have), and see whether the shot list, timing and audio notes match what a person sees. Keep it
+only if the breakdown would change how the next reel is made.
+
+**How we know.** The project's GitHub README, read 13 Dec 2026, and the owner's screenshot.
+
+**13 Dec 2026, installed as a Claude plugin** (the owner: "install it, why shouldn't lattice have it? it should"). Only
+the code was downloaded (4.5 MB, commit 79840bd, `Fractal\runtime\downloads\rea-video`), skipping 75 MB of sample
+videos. A first try pulled them by mistake (Git Bash turned the skip rule into a Windows path); that copy was deleted
+before anything else happened. Its command-line tool is not installed yet: it needs about 70 MB of Python packages
+(numpy, OpenCV, onnxruntime and three small ones), then about 216 MB of sound-separation models on first run, plus
+optional speech recognition (about 160 MB) and speaker models (about 35 MB). For Lattice itself the owner's rule
+stands: no new Python, so Fractal's own version would be a Rust rebuild.
+
+**Proof.** Plugin listed as enabled in Claude Code (user scope). Nothing run on a video yet.
+
+**The idea behind it:** [Context and long tasks](https://derwina-code.github.io/ai-academia/Study%20hub.html#context)
+
+## 21. Replica: eleven skills for rebuilding an app you pay for (installed for Claude 13 Dec 2026)
+
+The owner, 13 Dec 2026, from a Facebook reel ("Rebuild the app you pay for every month with Claude"): "give this
+replica skill to claude and build it in rust for fractal studio later".
+
+**What it is.** Jake Schincariol's `replica-skill` (github.com/Jakeschincariol/replica-skill, MIT, commit 77c9436,
+3 Oct 2026, about 12,000 stars): eleven Claude skills that take an app from study to launch. In order: recon (screens,
+flows, features, data model, from public pages and the owner's own account), architect, design (colours, type and
+spacing as tokens, with our own assets), build, backend, test, diff (screenshot parity against the original),
+entrepreneur (reads the original's reviews for what its users hate), brand, launch and deploy. Its helper scripts
+(contrast, image diff, parity, review sorting, listing check, brand sweep) are Python standard library only, with no
+network calls.
+
+**Its rules match Lattice's.** It rebuilds what an app does and how it feels, clean-room. Public sources and the
+owner's own account only. No passwords, no getting past logins or paywalls, no scraping, no reading the app's code or
+private APIs. It checks the app's terms first. The owner makes every account and key.
+
+**How we did it:** read the reel's caption (the page needs a login for more), found the repository, checked its size
+(39 files, 0.16 MB) and licence, downloaded it into `Fractal\runtime\downloads\replica-skill`, scanned every script
+and skill for network calls, logins and risky commands (none found), and installed it as a Claude Code plugin
+(`replica-skill@replica-skill`, user scope, enabled).
+
+**Proof:** `claude plugin list` shows it enabled from that folder. Not tried on an app yet.
+
+**The idea behind it:** a subscription app is mostly a known set of screens and flows. Map them from public sources,
+rebuild them in our own look, and fix what the reviews complain about. That turns "pay every month" into "own it",
+which is what Lattice is for.
+
+**For Fractal Studio (later, in Rust):** the skills are instructions, so Studio's version is mostly its own prompts
+plus Rust ports of the six helper scripts. A first target worth picking with the owner: one app he pays for. Listed
+in Leads. [Study hub](https://derwina-code.github.io/ai-academia/Study%20hub.html#parity)
+
+## 22. Folder structure as agent architecture (ICM): read and rolled out 13 Dec 2026, not measured
+
+The owner, 13 Dec 2026, from a Facebook reel by Jake Van Clief: "apparently folder structure is also important, we
+need to make sure all of our folders in every project gets this. Also add this to academia".
+
+**What it is.** Interpretable Context Methodology (ICM; called Model Workspace Protocol in the paper's first
+version), by Jake Van Clief and David McDermott (arXiv 2603.16021, March 2026, MIT). Instead of a multi-agent
+framework, one agent works through a folder:
+- a root `CONTEXT.md` that says what the workspace is for and routes each kind of task to the right folder;
+- numbered stage folders (`01_research`, `02_script`, ...) whose order is the order of the work;
+- one `CONTEXT.md` per working folder, a small contract: inputs, process, outputs, checks;
+- reference material that doesn't change between runs (`references/`, `_config/`) kept apart from the work that
+  does (`output/`); templates in `_templates/`, mechanical scripts in `_tools/`.
+
+The agent loads only the files for the stage it is on. The paper estimates about 1,300 to 1,600 tokens of
+instructions plus 500 to 2,000 of reference per stage, against 30,000 to 50,000 when everything is loaded at once.
+The reel ties it to Anthropic's Agent Skills (skills are also just folders of instructions and scripts). The
+companion `icm-architect` skill (github.com/RinDig/icm-architect, MIT, 91 KB, about 11,700 stars) builds a new
+workspace or restructures an existing folder into one.
+
+**How strong the evidence is.** It's a method paper, not a measured comparison. Its evidence is two of the
+authors' own pipelines, a few outside groups (details under NDA), and reports from 33 users: 30 edit heavily at the
+first and last stage and lightly in between, and non-programmers changed behaviour by editing the markdown. The
+token figures are estimates, not a measured accuracy gain. The paper lists where it doesn't fit (concurrent work,
+fast-changing structure). A community review (Clief Notes) adds: no versioning, and the structure is hard to change
+once built.
+
+**What Lattice already knows.** The same idea, tried once, failed our test. On 2 Dec (Fractal academia 3.65),
+handing Fractal a map of each project made it pass 9 of 11 project tasks against 11 of 11 without, because it
+trusted the map and checked less (the warning in 06 s10). A routing file is a map. ICM's answer is that each
+folder's file is a narrow contract written by a person, not a summary of everything, and that might behave better,
+but that is exactly the kind of claim we measure first.
+
+**Where our folders stand (surveyed 13 Dec).** Of 20 project folders in `E:\Project Lattice`, only three have any
+guide file within three levels (Fractal 4, rust-anything 1, testers 1); none has a root routing file. Fractal has 50
+items at its top level. The folders aren't numbered by stage; most work isn't a fixed sequence anyway (Studio, the
+apps), but some is (the reel pipeline, exams, rea-video's phases).
+
+**Proposed, not done:** don't move any files (thousands of paths are checked by the pages, and moving breaks
+them). Add files instead: a root `CONTEXT.md` per project that routes tasks to folders, and a small contract in each
+working folder. Pilot it on one project, measured the 3.65 way (the same 11 project tasks, with and without the
+files; adopt only if passes don't drop and steps or tokens fall). If it wins, roll it out project by project.
+
+**How we did it:** read the reel's on-screen text (no caption; the page needs a login for more), the paper's
+abstract, structure, tables and evaluation text on arXiv, the icm-architect repository's file list and README
+summary, and surveyed our folders with a read-only script. Nothing downloaded or changed.
+
+**Proof:** the paper's own sections 4.5 (practitioner experience) and 4.6 (threats to validity); Fractal academia
+3.65 for our earlier result. [Study hub](https://derwina-code.github.io/ai-academia/Study%20hub.html#context)
+
+**Rolled out the same day.** The owner chose "Roll out everywhere" over the measured pilot. 53 new `CONTEXT.md`
+files and 8 short `CLAUDE.md` pointers (Lattice root and seven project roots), files added only: nothing moved,
+renamed, edited or deleted. A top-level guide in `E:\Project Lattice` routes each job to a project. Each project's
+root guide routes it to a folder. Working folders have a contract (inputs, process, outputs, checks, don't), and
+`Fractal\rust\parts` has a catalog with one line per part. Each `CLAUDE.md` imports its `CONTEXT.md`, so Claude
+reads the routing at the start of every session there.
+
+Where no file went, on purpose: any `docs` folder (the docs page publishes `*/docs/*.md`), data, runtime, models,
+exam and eval folders, backups, folders a program lists (`plugins`, `Rust academy\lessons`), and other authors' git
+clones (ARTEX, odysseus, rust-anything, VIctory, testers, tools). Those are described in the parent's guide instead.
+
+How we checked: the three helpers that wrote the project guides read each project's files first and ran nothing.
+Claude then grepped the code for programs that list the new files' folders (none found; Ruby's app packer takes
+only `.java`, `.jar`, `.class` and `.so` files) and scanned every guide for emails and addresses (none). Two guessed
+lines in Quartz's guides were corrected. The helpers also listed out-of-date things they found (old READMEs, an
+empty trainer, duplicate section numbers in Fractal's academia); those are listed, not fixed.
+
+**Not measured, and why.** The guides change what Claude reads. Fractal's Studio doesn't read `CONTEXT.md` yet, so
+the 3.65 project-task test can't show an effect on Fractal until Studio is taught to read them. That wiring, then
+the 11 tasks with and without the guides, is the open step (Leads).
+
+## 23. Locally Uncensored: one local AI studio, compared with Fractal Studio (read 13 Dec 2026)
+
+The owner, 13 Dec 2026, from a Facebook post by Pinoyfreecoder: "some elements seems good for claude and lattice".
+
+**What it is.** Locally Uncensored (github.com/PurpleDoubleD/locally-uncensored, by PurpleDoubleD), a desktop app
+(Tauri: Rust shell, React page) that puts chat, a coding agent, an agent with tools and MCP, voice, image and video
+generation (through a ComfyUI it installs) and phone access in one window. Version 3.1.6 (8 Dec 2026), about 8,250
+stars, AGPL-3.0 (its blog posts say MIT; the repository's licence file says AGPL, which is the one that counts). It
+has an optional paid cloud. "Uncensored" means it lists abliterated models, whose refusals are removed from the
+weights (the same family of method as Heretic, already kept in `E:\Project Lattice\tools\heretic`).
+
+**What Lattice already has.** Fractal Studio covers most of it, locally and in Rust: chat with three AIs, a coding
+agent with tools, Odysseus's Compare (the same question to several models, side by side, blind), voice in and out,
+the phone through Ruby's gateway (paired devices in `devices.json`), background tasks in the top bar, and Wan video
+tests. Its "repo map" is the idea our 2 Dec test rejected (Fractal academia 3.65: 9 of 11 against 11 of 11).
+
+**Worth taking (ideas only, rebuilt in Rust; its code is AGPL, so none is copied):**
+1. **The coding agent shows the diff before it applies anything.** Fractal's agent writes files directly; a grep of
+   `rust\parts\agent` finds no diff step. A "show the change, then apply" step matches the owner's
+   "confirm before anything hard to undo" rule. Measure it on the project tasks, since an extra step could cost turns.
+2. **A card before every agent command that shows everything the command will run** (its 3.1.6 notes). Studio's
+   tool calls could show the full command line the same way before a shell step.
+3. **Per-project rules in a file** (`.lurules`). Lattice now has these as `CONTEXT.md` (section 22).
+4. **Remote access that is off until turned on, behind a passcode, and lists connected devices.** Ruby's gateway
+   already pairs devices; showing the list of connected devices in Studio is the missing part.
+5. **Find engines already running instead of installing a second one** (it detects twelve). Useful for Quartz and
+   Emerald, which already run llama.cpp servers.
+
+**Not for Lattice:** the paid cloud (Lattice runs locally), ComfyUI (Python), and the abliterated models. Removing
+refusals isn't a skill to adopt, and the owner's rules already say what the AIs may do.
+
+**For Claude:** nothing to install. Claude Code already shows diffs, plans first and asks before commands. The useful
+parts are the ones above for Fractal.
+
+**How we did it:** read the post (the GitHub link was in its comments), the repository's README, licence field and
+release notes, and grepped Fractal's Rust parts for a diff step, Compare, the device list and MCP. Nothing
+downloaded or run.
+
+**Proof:** github.com/PurpleDoubleD/locally-uncensored (README, read 13 Dec 2026);
+`Fractal\rust\parts\odysseus\src\compare.rs`; `Fractal\rust\src\gateway\mod.rs` (`devices.json`).
+[Study hub](https://derwina-code.github.io/ai-academia/Study%20hub.html#parity)

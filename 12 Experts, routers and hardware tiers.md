@@ -360,3 +360,90 @@ can host.
 - Nothing built or measured; reading only.
 
 **The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)
+
+## 12. Models that pick instead of write: Jev and ScaleDown's CDMs (read 13 Dec 2026; not run here)
+
+**What they are.** A new kind of cloud model that is given input (text, a picture, a PDF) plus a fixed shape for the
+answer, and chooses inside that shape instead of writing freely. The answer can't wander outside it.
+- **Jev** (TypeSafe AI, early access 15 Sep 2026, a $40M seed led by DCVC). TypeSafe calls it a "System One model":
+  you define a schema in advance and it returns typed values, each with a calibrated confidence. Open through
+  TypeSafe's console and OpenRouter.
+- **CDMs, "constrained decoding models"** (ScaleDown, 13 Oct 2026). Three one-job models beside the older Compress:
+  **Classify** (a label, its probability, an optional one-line reason), **Extract** (named fields as JSON, with
+  confidence and citations, from text or images: a bill gives the name and the total) and **Summarize** (a short
+  summary of input up to 1M tokens). One REST API; a LangChain package (langchain-scaledown).
+- The owner's link was a pragmaticcoder.ai reel of 21 Oct 2026 ("First LLMs took over. Then Jev. Now CDMs").
+
+**What to doubt.**
+- **"CDM" is a product name, not a new architecture.** Constrained decoding is an old, standard trick (Outlines,
+  XGrammar, llama.cpp's grammars) that masks out every word the allowed answer can't contain.
+- **The speed and price are the makers' own figures:** TypeSafe says 193.6 times faster and 444.6 times cheaper;
+  ScaleDown says 200 times faster and 467 times cheaper ($0.05 a million input tokens, output free). One independent
+  reviewer found ScaleDown billed more input tokens than were sent, and a classification cost about twice gpt-5-nano's
+  list price.
+- **Summarize still writes text,** by one analysis; only Classify and Extract are truly "pick, don't write".
+- **Not checked:** the reel's claim that OpenAI, AWS and Cloudflare shipped their own within about two weeks.
+
+**For Lattice: don't buy it, build the local version.** Both are cloud services, so private data would leave the PC.
+But the idea fits the lesson of AI academia 01 s17 (helpers off the main card) and the routers in this file:
+- llama.cpp, which runs every Lattice model, already takes a **grammar** (GBNF, or a JSON schema) that forces the
+  answer into a fixed list or shape, and returns **each choice's probability**. That is Classify and Extract, locally.
+- **Jobs it suits:** which AI takes a question (Studio and Ruby routing), tagging ideas in the Lattice Ideas tab,
+  the auditor's yes/no checks, pulling fields from mail or bills (Odysseus Mail), Quartz's simple jobs on the media
+  server. Today some of these wake Fractal's 27B or rely on free text that has to be parsed.
+- **The test, when it's run** (measure before adopting): 100 real routing and tagging cases with known answers. Run
+  (a) today's path and (b) a small local model (Qwen3-1.7B or 4B class, on the processor) held to a grammar, reading
+  the label's probability. Compare right answers, how often it is unsure (probability under 0.7 goes to Fractal),
+  time per answer, and graphics-card use. Kept only if (b) is as right as (a) and faster or off the card.
+
+**How we know.**
+- The reel's caption (read on Instagram, 13 Dec 2026); ScaleDown's site; Advance Intelligence's launch story;
+  ibl.ai's "not a new architecture" analysis; Remio on the LangChain integration; Wikipedia, TrueFoundry and
+  DigitalOcean on Jev.
+
+**Proof.**
+- 13 Dec 2026, built and measured (Fractal academia 3.134): `pick`, in Rust on our own llama.cpp engine, with
+  Qwen3-4B on the processor. Studio routing 73 of 91 right (80%) against the rules' 44 (48%); Odysseus research type
+  49 of 50 (98%) against the rules' 30 (60%). Both wired in. Its confidence numbers are not reliable yet (sure on 88
+  of 91, 15 of those wrong), so "unsure goes to Fractal" is not done.
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)
+
+## 13. MiniCPM5-15B-A2.5B: a 15B model that reads only 2.5B per word (read 13 Dec 2026; not run here)
+
+**What it is** (OpenBMB's model card, released 3 Dec 2026; the owner's link was a Hugging Models post on X): a
+mixture-of-experts model built for agents on phones and PCs. 15B parameters in all, 2.5B read for each word (16 of
+160 small experts plus one shared, per layer). 28 layers, only 2 key/value heads (a small KV cache), a 524,288-token
+context window. Apache-2.0, so it may be used, changed and trained freely. Made for tool calls and agent harnesses
+(it names Claude Code and Codex). Ready files: GGUF for llama.cpp, a draft model for speculative decoding (DSpark),
+LiteRT for phones, MLX, GPTQ. Smaller siblings: MiniCPM5-2B and 1B.
+
+**Its claims** (all OpenBMB's own; none checked by others yet):
+- Better overall than Qwen3.6-35B-A3B with under half its size; first among models under 20B on the AA-Index (11).
+- Gold-medal level maths: 123 of 126 at the Chinese Mathematical Olympiad 2026 (official), 32 on IMO 2026 (its own
+  marking, cut-off 29).
+- 52 words a second on an iPhone 18 Pro Max; about 30 a second in 3 GB of memory, by fetching experts just before
+  they are needed ("prefetch routing", about 11% better guesses than its last version).
+
+**What to doubt.** The benchmark wins are the maker's. "Better than Qwen3.6-35B" is on its own radar chart of eight
+areas. The 3 GB phone figure streams experts from storage, which our phone work has not tried. A 2.5B-active model
+knows less than a dense 27B: Fractal's job (Rust coding on this PC) is not its strength.
+
+**For Lattice.** Nothing to change now; it is a candidate for three places, each to be tested on that job against
+what runs there today (Fractal academia 3.100: test a model on the skill it claims):
+- **Quartz on the media server** (Ryzen 6850H, 680M, 22 GB). It runs gpt-oss-20b (3.6B active, about 12 GB) at about
+  18 words a second. MiniCPM5 at 4 bits is about 9 GB with fewer active weights, so likely faster with room for a
+  longer context. Test: Quartz's research and tool-call tasks, same exam, both models.
+- **pick** (Fractal academia 3.134): a stronger chooser than the 4B, if it stays fast enough on the processor.
+- **Ruby on the phone** (the LiteRT file or the 2B sibling): only after the voice-timing work, and against Ruby v5.
+- Our llama.cpp build (4f9c6e7) already knows its architecture (`minicpm5_moe`), so no engine work is needed to try it.
+  The download needs the owner's yes (size and source first).
+
+**How we know.**
+- The model card on Hugging Face (openbmb/MiniCPM5-15B-A2.5B); a search summary of AgentsPulse's benchmark guide and
+  artificial.kz's guide; llama.cpp's `src\llama-arch.cpp` on this PC.
+
+**Proof.**
+- Nothing downloaded or run; reading only.
+
+**The idea behind it:** [Mixture of experts and routers](https://derwina-code.github.io/ai-academia/Study%20hub.html#moe)

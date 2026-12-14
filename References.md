@@ -267,3 +267,104 @@
 | Xia et al., *RRSI: Regularized Recursive Self-Improvement of Agent Harnesses*, arXiv 2609.24972; github.com/google-research/rrsi (Apache 2.0; README read) | The earlier Google loop SIM builds on: capped edits, full edit history, noise floor, pruning | 06, 13 | S (README only; its numbers: C) |
 | Meta-Harness (Lee et al., 2026); AHE (Lin et al., 2026) | Harness search over code and traces; edit-level predictions checked against outcomes | 06 | S (cited through the SIM paper, not read) |
 | AI Search, "Google cracks recursive self improvement" (YouTube, 26 Nov 2026) | How we heard of it | 06 | S (title and chapters only) |
+
+## Magnitude (10 Dec 2026; for 01 s16)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Udinmwen, *Expensive AI workstations may be in trouble: this GitHub project turns SSD storage into a secret weapon for running massive LLMs on cheap devices*, TechRadar Pro, 9 Dec 2026 | How we heard of it; the "64 GB MacBook, 180B, 56 tok/s" headline | 01 | S (press; the X post in its picture not opened) |
+| Magnitude, github.com/magnitudedev/magnitude: README, `inference/README.md`, repo record (Apache-2.0, Rust, last push 9 Dec 2026) | Card, RAM and SSD tiers for MoE experts; prefetch; direct read-only reads; per-chip kernel tuning; drafters; agent features | 01 | R (its claims: C) |
+| Magnitude benchmarks, magnitude.dev/benchmarks (v0.3.20, 7 Dec 2026) | Prompt and writing speeds for six MoE models on seven machines | 01 | R (numbers: C) |
+| Noles, *Magnitude Uses Your SSD to Run AI Models Bigger Than Your Memory*, The Neuron, 25 Nov 2026 | Press summary with older version numbers (41 and 17 tok/s) | 01 | R |
+
+## The Apple Neural Engine (10 Dec 2026; for 01 s17)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Hirna, post on X, 16 Oct 2026 (x.com/HirnaMariya/status/2110732701300920595), quoting Krivoblotsky, 15 Oct 2026 | How we heard of it | 01 | R |
+| MacPaw Research, *LLM inference on the Apple Neural Engine* (research.macpaw.com/projects/neural-engine) | LFM2.5-2.6B on the ANE through Core AI; energy, latency, battery and heat against MLX; tree verification; split attention; a router on the ANE | 01 | R (numbers: C) |
+
+## Analog in-memory attention (10 Dec 2026; for 01 s18)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Superman (@thesupermannx), post on X, 9 Dec 2026 (x.com/thesupermannx/status/2130608315483005025) | How we heard of it; its "100x H100, 10,000x power" claim is not in the paper | 01 | R |
+| Leroux et al., *Analog in-memory computing attention mechanism for fast and energy-efficient large language models*, arXiv 2409.19315 (Forschungszentrum Jülich) | Gain-cell analog attention; simulated, GPT-2 124M, sliding window 1,024; up to 100x latency and 10^5 energy for attention vs RTX 4090 / Jetson Nano | 01 | S |
+
+## Cloud planner, local worker (11 Dec 2026; for 03 s17)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| bebu (@bebuu_ai), post on X, 10 Dec 2026 (x.com/bebuu_ai/status/2130652983771938954), with posts of 5, 7 and 9 Dec | Claude Fable 5.2 plans, local Qwen 4 35B writes through an MCP server; ~8 % of a 5-hour limit, 1.73M tokens | 03 | R (numbers self-reported) |
+| Nav (@xnavkum), reply on X, 10 Dec 2026 | What stops a local worker deleting things | 03 | R |
+
+## Documents before code (11 Dec 2026; for 04 s9)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| crissasystems, Instagram reel, 18 Nov 2026 (instagram.com/reel/Df3t8XeB0xw) | Product requirements, architecture and data, AI agent instructions, design system before any code | 04 | R |
+
+## Anthropic's harness audit (11 Dec 2026; for 03 s18)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| stridejosh.ai and joshfpocock, Instagram reel, 10 Dec 2026 (instagram.com/reel/DgxH4rxunr3) | How we heard of it | 03 | R |
+| Lance Martin, *Unhobbling agent harnesses*, Anthropic, 8 Dec 2026 (claude.dev/blog/unhobbling-agent-harnesses) | Nine harness habits, their measured costs, `/doctor prompt-audit`, `/claude-api prompt-audit` and `harness-audit` | 03, Emerald 7 | S |
+| AgentsPulse summary, 9 Dec 2026 (agentspulse.github.io/tutorials/unhobbling-agent-harnesses) | Audits propose a diff | 03 | R (not checked against the primary) |
+
+### Claude Code advisor
+| Source | What we took | Used in | Kind |
+|---|---|---|---|
+| brainbiteshqq, Instagram reel, 11 Dec 2026 (instagram.com/reel/DgxoXNiNAOp) | How we heard of it | 03 | R |
+| Anthropic, Claude Code docs, *Advisor* (code.claude.com/docs/en/advisor) | How `/advisor` works, pairs, billing, experimental | 03 | S |
+| Anthropic, API docs, *Advisor tool* (platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool) | Sonnet + Opus advisor matched Sonnet default effort at lower cost | 03 | S |
+| Anthropic, Claude Code docs, *Subagents* (code.claude.com/docs/en/sub-agents) | Subagent `model:` and `CLAUDE_CODE_SUBAGENT_MODEL` | 03 | S |
+
+## Training on GGUF files (12 Dec 2026; for 06 s19)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Unsloth AI, post on X, 12 Dec 2026 (x.com/UnslothAI/status/2131392441144205573) | How we heard of it: GGUF training, Qwen4 on 8 GB VRAM, SSD, RAM and engram offloading | 06 | R |
+| Unsloth, *Train and Fine-tune GGUFs* (unsloth.ai/docs/get-started/fine-tuning-llms-guide/gguf-training) | Packed GGUF training, offload Auto, VRAM budget, loss against BF16, FP8 and NF4, per-card speeds, adapter export and llama.cpp `--lora` | 06 | S (numbers C) |
+| unslothai/unsloth README on GitHub, read 12 Dec 2026 | Licences (core Apache-2.0, Studio UI AGPL-3.0), latest release "Qwen4 GGUF training + Monitor" | 06 | S |
+
+## Same model, four engines; Basalt (12 Dec 2026; for 01 s19)
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Bartosz Ratajewski (brt.pl), post and chart, tested 7–10 Dec 2026 (pasted by the user) | Qwen4-35B-A3B on an RTX 4070 12 GB: LM Studio 15.4, llama-server MTP 77.4, Strata 113.6, Basalt RTX 40 131.6 tok/s; quality against Claude Sonnet on subsets | 01, 06 | R |
+| jesdga95/basalt on GitHub: README, docs/models/qwen38-27b.md, docs/precision/qwen38-27b.md, docs/models/qwen4-35b-a3b.md, docs/platforms.md (read 12 Dec 2026) | Blackwell engine forked from Strata; 27B pack 16.0 / 14.0 GiB; Windows quality not measured; Python server | 01 | S (numbers C) |
+| FahadAlAlawi/basalt-RTX40 and KurrynDev13/Basalt-Ada (search results only) | RTX 40 ports | 01 | R |
+| Gurnee et al. (Anthropic), *Verbalizable Representations Form a Global Workspace in Language Models*, arXiv 2607.15495 (16 Jul 2026); blog anthropic.com/research/global-workspace via LessWrong (6 Jul 2026) | The J-lens: J_l = averaged Jacobian of the final layer to layer l; readout softmax(W_U norm(J_l h)); J-space a few dozen concepts, under a tenth of activity; swap 88% vs 5% | 02 | S (later sections summarised by a helper) |
+| github.com/anthropics/jacobian-lens (Apache-2.0, reference code, not maintained) | Python/PyTorch fitting; ~100 prompts usable, 1,000 x 128 in the paper | 02 | S |
+| Yan, Ding et al. (Alibaba), *Short Horizons and Sparse Concepts: a Mathematical View of the Readout in the J-lens*, arXiv 2608.25347 (26 Aug 2026) | Reproduced on Qwen3-8B; early-layer failure explained; top 10-20% positions improve it | 02 | S |
+| huggingface.co/neuronpedia/jacobian-lens and neuronpedia.org/jlens (read 12 Dec 2026) | Ready lenses for ~45 open models, 108 GB in all; gpt-oss-20b 382 MB, qwen3-1.7b 227 MB; none for Qwen3.8-27B | 02 | C (sizes read on the page) |
+| pragmaticcoder.ai, Instagram reel "First LLMs took over. Then Jev. Now CDMs" (21 Oct 2026; read 13 Dec 2026) | The owner's link; caption only, "comment CDM" bait | 12 | R |
+| scaledown.ai, and Advance Intelligence, "ScaleDown launches Constrained Decoding Models" (13 Oct 2026) | Classify, Extract, Summarize (plus Compress); 200x faster, 467x cheaper, $0.05/M input (vendor figures) | 12 | C (vendor) |
+| ibl.ai, "Constrained Decoding Models Are Not a New Architecture"; Remio on langchain-scaledown | Product name for an old trick; input over-billing, about 2x gpt-5-nano per classification | 12 | S |
+| Wikipedia "Jev (AI model)"; TrueFoundry "TypeSafe AI's Jev"; DigitalOcean "What is Jev" | Released 15 Sep 2026, schema in, typed values with calibrated confidence out; 193.6x / 444.6x are TypeSafe's figures | 12 | S |
+| huggingface.co/openbmb/MiniCPM5-15B-A2.5B (model card, released 3 Dec 2026; read 13 Dec 2026), via the owner's link to a Hugging Models post on X | 15B total, 2.5B active, 160 experts, 524K context, Apache-2.0; AA-Index 11, CMO 2026 123/126; 52 tok/s on iPhone 18 Pro Max (maker's figures) | 12 | C (maker) |
+| AgentsPulse "MiniCPM5-15B-A2.5B Benchmarks"; artificial.kz guide (search summaries only) | First on 22 of 36 of the maker's MoE comparisons (maker's table) | 12 | R |
+
+## GrindPilot: teaching games less, and what Minecraft agents teach (23 Nov – 13 Dec 2026; for 02 s4.1, 03 s8.1, 08 s3.1, 10)
+
+Full source lists: `D:\Games\HoYoPlay\games\Grind Pilot\reports\Zero teaching game agents.md`, `D:\Games\HoYoPlay\games\Grind Pilot\reports\Minecraft lessons for GrindPilot.md` and `D:\Games\HoYoPlay\games\Grind Pilot\reports\Minecraft agent lessons for PoE2.md`, with notes in `D:\Games\HoYoPlay\games\Grind Pilot\research_notes\`. Read by research helpers; the numbers are the authors' own.
+
+| Source | Topic | Used in | Status |
+|---|---|---|---|
+| Baker et al. (OpenAI), *Video PreTraining (VPT)*, arXiv 2206.11795 | An inverse dynamics model labels unlabelled video with actions; 20 Hz control | 03, 10 | S (numbers C) |
+| Wang et al., *Voyager*, arXiv 2305.16291 | A skill library kept only after self-verification; without it results fell 73 %, with a random curriculum 93 % | 03 | S (numbers C) |
+| Hafner et al., *DreamerV3*, arXiv 2301.04104; *Dreamer 4*, arXiv 2509.24527 | World models: diamonds in 0.4 % of episodes from scratch; Dreamer 4 from about 2,500 hours of offline play | 03 | S (numbers C) |
+| Fan et al., *MineDojo / MineCLIP*, arXiv 2206.08853; STEVE-1 2306.00937; JARVIS-1 2311.05997; Optimus-1 2408.03615; Plan4MC 2303.16563; DECKARD 2301.12050; GITM 2305.17144 | Minecraft agents: reward from video-text match, instruction following, memory, skill graphs | 03 | S |
+| huggingface.co/nvidia/NitroGen and arXiv 2601.02427 | 493M gamepad action model over 1,000+ games; NVIDIA non-commercial licence; speed not published | 10 | C (maker) |
+| huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF | The 2B vision model GrindPilot measured (Q4_K_M + Q8_0 picture encoder) | 08 | R (measured here) |
+| huggingface.co/microsoft/OmniParser-v2.0 | UI icon detector; the v3 weights MIT, the older ones AGPL | 10 | S |
+| MaaFramework; March7thAssistant; OneDragon (GPL); AzurLaneAutoScript and StarRailCopilot | Community game bots whose screen maps GrindPilot imports as data | 03 | R (files read; code never run) |
+| Game-TARS (arXiv 2510.23691), Cradle (BAAI), SIMA 2 (DeepMind) | General game and GUI agents; none fits a small local budget | 03 | S |
+| A post pasted by the owner, 13 Dec 2026 (no link or author given), with two dsbench screenshots | Qwen3.8-Flash-Next IQ3_S on HP Z840 (2× E5-2697A v4, 128 GB DDR4-2133, RTX 2060 + M5000): Strata 28.32 to ds-moe 45.62 tok/s at 4K; MTP skip on suffix, sm_75 defaults, PEER_HOT_AT 2850 + pcie_frac 0.15 + NUMA 0.525 | 01 | R (one user) |
+| github.com/JuneYaooo/rea-video (README read 13 Dec 2026; the owner's screenshot) | Shot-by-shot video breakdown, VIDEO.md layered output, Claude Code/Codex plugin, Python 3.10+ and ffmpeg, optional Gemini/Doubao; unboxing example 35% AI offline vs 97% live after agent review | 03 | S (maker) |
+| github.com/Jakeschincariol/replica-skill (read and installed 13 Dec 2026; reel by Andi Xiong on Facebook) | Eleven app-rebuilding Claude skills, MIT, Python standard-library helpers | 03 | S |
+| arxiv.org/abs/2603.16021 (v2, read 13 Dec 2026); github.com/RinDig/icm-architect; reel by Jake Van Clief on Facebook | ICM / Model Workspace Protocol: folder structure as agent architecture; practitioner reports, token estimates, no controlled test | 03 | S |
+| github.com/PurpleDoubleD/locally-uncensored (v3.1.6, read 13 Dec 2026); post by Pinoyfreecoder on Facebook | All-in-one local AI studio: chat, coding agent with diff first, agent and MCP, voice, images and video, phone access; AGPL-3.0 | 03 | S |
+| Facebook group "Open Source, Local LLM & AI Agent", post of 14 Dec 2026 (RTX 4060 Ti 8 GB, Swift Qwen4-35B-A3B, Strata, 104.5 tok/s) | The prompt for 01 s21 | 01 | R (user report) |
+| huggingface.co model cards of 27 Qwen4-35B-A3B builds (ISTA-DASLab GSQ-RCO, oracomputing Ora, ukisai Swift, unsloth, bartowski, ggml-org, Basalt, Strata, NInfer and others; read 14 Dec 2026) | Sizes, engines and the uploaders' own benchmarks used to score each family | 01 | S (makers) |

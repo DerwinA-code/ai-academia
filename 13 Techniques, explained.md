@@ -1353,3 +1353,35 @@ arXiv 2611.18856 (the record by root cause, predictions, carried across benchmar
 
 **Try it.** No Study hub lesson yet. A lesson would replay a loop with and without the record and show repeated
 proposals disappear.
+
+## Lenses: reading a model's middle layers
+
+**The problem.** A language model passes each word through dozens of layers, and only the last layer is turned into a
+word. Everything in between is a long list of numbers that a person can't read, yet that is where the model does its
+thinking.
+
+**The idea.** A *lens* turns a middle layer's numbers into words.
+- **Logit lens:** pretend the middle layer is the last one and read it with the model's own word table. It works near
+  the end but gives nonsense early, because each layer's numbers mean slightly different things.
+- **Tuned lens:** learn a small translator per layer that predicts the final answer. It tends to "skip ahead" to the
+  answer instead of showing the layer's own thought.
+- **J-lens (Jacobian lens):** for each layer, measure how a small nudge there usually moves the last layer, averaged
+  over many texts and all the words after it. That gives one square table per layer, `J_l`. Reading is then
+  `softmax(W_U · norm(J_l · h))`. Because it follows cause and effect through the model, it shows what the layer
+  would *make* the model say, including words it is holding in mind but never writes.
+
+**A worked example.** Ask "The capital of the country where the Eiffel Tower stands is". Read with the J-lens, the
+middle layers should show "France" before the model writes "Paris": the hidden first step of a two-step answer. (This is the kind of test the paper reports; we have not run it.)
+
+**Limits.** Single words only. The first third of the layers reads poorly. "On its mind" doesn't mean "believes"
+or "will say". Building `J_l` needs the model's backward pass over about 100 to 1,000 texts; reading needs only one
+multiply per layer.
+
+**Where it came from.** Gurnee et al. (Anthropic), *Verbalizable Representations Form a Global Workspace in Language
+Models*, arXiv 2607.15495 (2026); Yan, Ding et al. (Alibaba), arXiv 2608.25347 *(References)*.
+
+**Where we used it.**
+- AI academia 02 section 13: read against Lattice's AIs, and planned as a thought view per AI in Prism. Not run yet.
+
+**Try it.** No Study hub lesson yet. A lesson would let you type a two-step question and watch the hidden step
+appear in the middle layers.

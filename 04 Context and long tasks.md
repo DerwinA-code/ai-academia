@@ -165,3 +165,43 @@ A 3× smaller note lost a sixth of the facts. **Adopted:** plain notes.
 - Not kept: the planner's first wrong answers and the 807-word reply.
 
 **The idea behind it:** [Working inside a fixed context](https://derwina-code.github.io/ai-academia/Study%20hub.html#context), [The agent tool loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop)
+
+## 9. Write the documents before the code (read 11 Dec 2026; partly done already, partly measured and failed)
+
+**In short:** good advice that Lattice already follows for work Claude builds. When we tried the closest version on
+Fractal itself (a short project map in its prompt), it got worse, not better. So: keep doing it, but don't add it to
+Fractal without a measured win.
+
+**What the reel says.** "Before you vibe code, create these 8 docs; not a single line of code until these are ready."
+It shows four of them:
+1. **Product requirements:** what the thing is for, who uses it, the core features and what counts as done.
+2. **Architecture and data:** the parts, how a request flows through them, the data model, and how failures are handled.
+3. **AI agent instructions:** project context and the "sources of truth" the AI must follow.
+4. **Design system:** colours, type, spacing, components, motion and accessibility.
+
+The other four are only sent to people who comment "DOCS", so they're unknown and we're not chasing them.
+
+**Lattice already has each of these.**
+- Product requirements and architecture: the spec written before every larger build (`docs\specs\`), then a plan
+  (`docs\plans\`) with exact files, names and tests.
+- AI agent instructions: `ABOUT ME.md` (copied into CLAUDE.md), each project's CLAUDE.md, and `CAPABILITIES.md`.
+- Design system: `E:\Project Lattice\DESIGN.md`.
+
+**Where it failed for Fractal.** On 2 Dec (Fractal academia 3.65) Fractal was given a short self-written map of each
+project before working on it. It passed 9 of 11 tasks with the map, against 11 of 11 without. The map saved steps
+when the work was finding files, but on one task it answered from the map instead of checking (said 6 when the real
+count was 7). A document is only as good as it is true, and a model may trust it instead of looking.
+
+**The lesson.** Documents written up front, by a person or a careful planner, and kept true, help. Short summaries
+written by the model about itself can make it check less. Any retry for Fractal needs several runs a condition and
+must not drop a single pass.
+
+**How we know.**
+- "crissasystems, Instagram reel, 18 Nov 2026 (instagram.com/reel/Df3t8XeB0xw)" (R). Read only: the four document
+  titles were read from frames of the video in the browser. Nothing commented, nothing downloaded.
+- Fractal's own test: Fractal academia 3.65 (M).
+
+**Proof.**
+- Nothing new built or measured. The earlier result: Fractal academia 3.65, the g0 and g0M rows.
+
+**The idea behind it:** [Working inside a fixed context](https://derwina-code.github.io/ai-academia/Study%20hub.html#context)

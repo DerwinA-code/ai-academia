@@ -120,6 +120,30 @@ measurements, not ours; the model is in 01, section 7):
 
 **The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Append-only logs and an auditor](https://derwina-code.github.io/ai-academia/Study%20hub.html#audit)
 
+### 4.1 A learner grades itself against doing nothing (GrindPilot, Nov–Dec 2026)
+
+- **Score a predictor against the do-nothing guess.** In a game, most presses change little, so "nothing changes" is
+  right surprisingly often: 20 % of presses on a simulated idle game, 14 % with idle income. GrindPilot's effect table
+  grades every guess as it goes, and is trusted only after 20 graded presses where it beats that baseline. Measured
+  on the simulation: 94 % against 83 % for the screen map and 20 % for doing nothing (83 / 77 / 14 % with idle income).
+  Not yet measured on a real game.
+- **Choosing the setup on the test set spends the test set.** The vision model's way of asking was picked on the
+  same 40 questions it was scored on (08, section 3.1), so that score is optimistic until new pictures are used.
+  The guide-to-plan rules were tuned on one set of pages and then scored once on five held-out pages. That second
+  number (5 of 5) is the fair one.
+- **Count what a model invents, not just what it finds.** On the held-out guide pages, a 1.7B model found as many
+  tasks as the rules (5 of 5), but also made up 8 buttons and gave 7 wrong start screens. A recall-only score would
+  have called it a tie (03, section 8.1).
+
+**How we know.**
+- `D:\Games\HoYoPlay\games\Grind Pilot\grind pilot documentary\29 What each button does.md` (the effect table and its baseline), `D:\Games\HoYoPlay\games\Grind Pilot\grind pilot documentary\27 A small vision model that finds buttons.md` (chosen on the same questions), `D:\Games\HoYoPlay\games\Grind Pilot\grind pilot documentary\26 Tasks drafted from a guide.md` (the held-out set and the invented buttons).
+
+**Proof.**
+- Code: `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs\crates\gp-core\tests\effects_bench.rs` (the simulated game, 600 seeded presses)
+- Check it yourself: `cargo test -p gp-core --test effects_bench -- --nocapture` from `D:\Games\HoYoPlay\games\Grind Pilot\grindpilot-rs` prints the three scores.
+
+**The idea behind it:** [Hidden tests and held-out exams](https://derwina-code.github.io/ai-academia/Study%20hub.html#hidden), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)
+
 
 ## 5. Measure the product's path, not just the model
 
@@ -330,3 +354,72 @@ than the exam.
 - Runs again with the fix: `Fractal\exam-kit\results\loop2\`, log `Fractal\runtime\logs\loop2.log`
 
 **The idea behind it:** [The agent loop](https://derwina-code.github.io/ai-academia/Study%20hub.html#loop), [Paired comparison and the sign test](https://derwina-code.github.io/ai-academia/Study%20hub.html#paired)
+
+## 13. Seeing what a model is thinking: the J-lens (read 12 Dec 2026; not run here)
+
+The owner asked (12 Dec 2026): "Have you heard of the j-lens? Apparently it's a tool that lets see the thoughts of an llm,
+research this academia and let's have a visual of it for each ai in prism".
+
+**What it is.** The J-lens (Jacobian lens) is Anthropic's tool for reading which words a model has "on its mind" while it
+works, including words it never writes. Paper: Gurnee, Sofroniew, Pearce, ... Batson, Lindsey, *Verbalizable
+Representations Form a Global Workspace in Language Models* (arXiv 2607.15495, 16 Jul 2026; blog 6 Jul 2026).
+
+- **How it works, in plain words.** Inside a model, each word passes through dozens of layers. At each layer the model
+  holds a long list of numbers (its "residual stream"). The older *logit lens* simply asks "which word would this list
+  produce if it were the last layer?"; that works late in the model but gives nonsense early on, because each layer
+  speaks a slightly different "dialect". The J-lens learns, once per layer, a translation table (a square matrix `J_l`)
+  that says how a nudge at that layer usually changes the model's final layer, averaged over many prompts, positions and
+  all later words. Reading a thought is then cheap: `lens(h) = softmax(W_U · norm(J_l · h))`, one matrix multiply and
+  one look-up into the vocabulary. The logit lens is the special case `J_l = I`.
+- **Building the table is the expensive part.** It needs the model's own backward pass (the maths used in training)
+  over about 1,000 prompts of 128 words; about 100 is "usable", and community lenses use 64. The code
+  (`github.com/anthropics/jacobian-lens`, Apache-2.0, "not maintained") is Python and PyTorch.
+- **What they found.** Mid-network there is a small shared "workspace" (they call it J-space): a few dozen concepts at a
+  time, under a tenth of the activity. Swapping a concept there changes what Claude reports 88% of the time with pure
+  J-lens directions (5% for directions outside it). Knocking it out drops multi-step reasoning to near zero while plain
+  fact recall is unaffected. An outside team (Alibaba, arXiv 2608.25347) reproduced the readout on Qwen3-8B.
+- **Limits, from the authors and others.**
+  - It reads single words only.
+  - The first third or so of the layers give no useful readout.
+  - "Lights up" means "on its mind", not "about to say" and not "believes".
+  - Nobody yet knows what decides what enters the workspace.
+  - A model could keep a thought out of the workspace, so it is a window, not a lie detector.
+
+**Ready-made lenses.** Neuronpedia publishes lenses for open models (`huggingface.co/neuronpedia/jacobian-lens`, 108 GB
+in all, licence per folder) and an explorer at `neuronpedia.org/jlens`. Against Lattice's AIs:
+
+| AI | Its model | Lens available? |
+|---|---|---|
+| Odysseus | gpt-oss-20b (MXFP4) | **Yes**, `gpt-oss-20b`, 382 MB |
+| Ruby | Qwen3-1.7B with her own v5 adapter | Base model **yes**, `qwen3-1.7b`, 227 MB. Her adapter is small, so it probably still reads right; to be checked |
+| Fractal, Cold-Fusion | Qwen3.8-27B (and a merge of it) | **No.** Nearest are Qwen3.5-27B and Qwen3.6-27B, which are different weights. A lens of our own must be fitted |
+| Emerald | none yet (Qwen4-35B-A3B planned) | No; fit one when it runs |
+| Prism | not a model: it is the AIs working together | Shows each member's view |
+
+**Fitting Fractal's own lens** needs a backward pass through the full 27B. That is about 54 GB at full size, so it won't fit
+this PC's 16 GB card, and there is no backward pass in our Rust engine. A forward-only shortcut exists, because the
+readout's `norm()` cancels the averaging's scale: nudge every position at once along one direction, then measure the
+final layer. But it needs one pass per direction (5,120), per layer (64) and per prompt, so it is far too slow here.
+Realistic routes are Emerald once its cards work, or a backward pass written for our engine. That is the open question.
+
+**For Lattice.** Showing the thoughts takes three pieces:
+- **The lens files** (a download).
+- **The hidden states:** llama.cpp can hand them over through its evaluation callback, which our Rust engine's
+  hand-written link to `llama.h` would add.
+- **A small Rust readout:** a matrix multiply per chosen layer and the top words.
+
+Done after an answer, on a few middle layers, it costs little. Done live for every word and layer, it costs about
+576 million multiply-adds per layer per word for Odysseus's 201k-word vocabulary, so the view should sample.
+
+**How we did it.**
+1. Searched for "J-lens", then read the paper's abstract and first sections, the Anthropic blog (LessWrong linkpost), the
+   code's README and the Alibaba paper. A helper agent read the papers, and its uncertain points are marked as not read.
+2. Read Neuronpedia's lens list and the folder sizes for the two models Lattice runs that have a lens.
+3. Checked Lattice's models in `Fractal\runtime\models.ini` and Ruby's base in Ruby academia (v5 on Qwen3-1.7B).
+
+**Proof.**
+- Sources are in `References.md` under 02 s13.
+- Models: `Fractal\runtime\models.ini` (`local`, `odysseus`, `coldfusion`).
+- Nothing is downloaded, installed or run.
+
+**The idea behind it:** [Lenses: reading a model's middle layers](13%20Techniques%2C%20explained.md)
